@@ -7,6 +7,7 @@ const form = $("#chat-form");
 const input = $("#message-input");
 const messagesEl = $("#messages");
 const welcome = $("#welcome");
+const studySuggestions = $("#study-suggestions");
 const historyEl = $("#chat-history");
 const fileInput = $("#file-input");
 
@@ -57,6 +58,7 @@ function newChat() {
   activeChatId = null;
   messagesEl.replaceChildren();
   welcome.hidden = false;
+  studySuggestions.hidden = false;
   input.value = "";
   resizeInput();
   clearAttachment();
@@ -105,6 +107,7 @@ function renderHistory(filter = "") {
         activeChatId = null;
         messagesEl.replaceChildren();
         welcome.hidden = false;
+        studySuggestions.hidden = false;
       }
       saveChats();
     });
@@ -120,6 +123,7 @@ function openChat(id) {
 
   activeChatId = id;
   welcome.hidden = true;
+  studySuggestions.hidden = true;
   messagesEl.replaceChildren();
 
   (chat.messages || []).forEach(message => {
@@ -336,6 +340,7 @@ function renderMarkdown(container, content) {
 
 function addMessage(role, content, image = "", actions = true) {
   welcome.hidden = true;
+  studySuggestions.hidden = true;
 
   const article = document.createElement("article");
   article.className = `message ${role === "assistant" ? "assistant" : "user"}`;
