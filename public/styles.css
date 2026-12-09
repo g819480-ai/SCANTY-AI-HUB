@@ -2046,3 +2046,31 @@ body.dark .study-selectors select {
   }
 }
 
+/* CENTRED CHATGPT-STYLE CONVERSATION AREA */
+.workspace {
+  width: 100%;
+  align-items: center;
+}
+
+.messages {
+  width: 100%;
+  max-width: 768px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.message-body {
+  max-width: min(90%, 680px);
+}
+
+.composer-area {
+  width: 100%;
+  max-width: 850px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.welcome {
+  margin-left: auto;
+  margin-right: auto;
+}
