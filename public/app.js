@@ -1,4 +1,6 @@
 
+"use strict";
+
 const $ = selector => document.querySelector(selector);
 
 const HISTORY_KEY = "scanty-ai-chat-history-v1";
@@ -16,26 +18,33 @@ let activeChatId = null;
 let busy = false;
 let recognition = null;
 let currentAccount = null;
-let authMode = "register";
+let authMode = "login";
 
 function loadChats() {
   try {
-    return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]").slice(0, 40);
+    const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+    return Array.isArray(saved) ? saved.slice(0, 40) : [];
   } catch {
     return [];
   }
 }
 
 function saveChats() {
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(chats.slice(0, 40)));
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(chats.slice(0, 40)));
+  } catch {
+    toast("This device could not save more chat history.");
+  }
   renderHistory();
 }
 
 function toast(message) {
   const el = $("#toast");
   if (!el) return;
+
   el.textContent = message;
   el.classList.add("show");
+
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => el.classList.remove("show"), 2600);
 }
@@ -50,21 +59,26 @@ function currentChat() {
 
 function newChat() {
   activeChatId = null;
+
   messagesEl.replaceChildren();
   welcome.hidden = false;
+
   input.value = "";
   resizeInput();
   clearAttachment();
+
   renderHistory();
   input.focus();
   closeSidebar();
 }
 
 function renderHistory(filter = "") {
+  if (!historyEl) return;
+
   historyEl.replaceChildren();
 
   const list = chats.filter(chat =>
-    chat.title.toLowerCase().includes(filter.toLowerCase())
+    String(chat.title || "").toLowerCase().includes(filter.toLowerCase())
   );
 
   if (!list.length) {
@@ -73,6 +87,7 @@ function renderHistory(filter = "") {
     p.textContent = filter
       ? "No matching conversations."
       : "Your conversations will appear here.";
+
     historyEl.append(p);
     return;
   }
@@ -83,7 +98,7 @@ function renderHistory(filter = "") {
 
     const open = document.createElement("button");
     open.type = "button";
-    open.textContent = chat.title;
+    open.textContent = chat.title || "New conversation";
     open.className = chat.id === activeChatId ? "selected" : "";
     open.addEventListener("click", () => openChat(chat.id));
 
@@ -95,7 +110,13 @@ function renderHistory(filter = "") {
 
     del.addEventListener("click", () => {
       chats = chats.filter(item => item.id !== chat.id);
-      if (activeChatId === chat.id) newChat();
+
+      if (activeChatId === chat.id) {
+        activeChatId = null;
+        messagesEl.replaceChildren();
+        welcome.hidden = false;
+      }
+
       saveChats();
     });
 
@@ -112,25 +133,31 @@ function openChat(id) {
   welcome.hidden = true;
   messagesEl.replaceChildren();
 
-  chat.messages.forEach(message => {
-    addMessage(message.role, message.content, message.image || "", false);
+  (chat.messages || []).forEach(message => {
+    addMessage(
+      message.role,
+      message.content,
+      message.image || "",
+      false
+    );
   });
 
   renderHistory();
   closeSidebar();
-  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-/* SAFE MARKDOWN RENDERER */
-
 function appendInlineMarkdown(parent, text) {
-  const pattern = /(\*\*[^*]+\*\*|__.*?__|`[^`]+`|\*[^*]+\*)/g;
+  const pattern =
+    /(\*\*[^*]+\*\*|__.*?__|~~.*?~~|`[^`]+`|\*[^*]+\*)/g;
+
   let lastIndex = 0;
   let match;
 
   while ((match = pattern.exec(text)) !== null) {
     if (match.index > lastIndex) {
-      parent.append(document.createTextNode(text.slice(lastIndex, match.index)));
+      parent.append(
+        document.createTextNode(text.slice(lastIndex, match.index))
+      );
     }
 
     const token = match[0];
@@ -138,6 +165,9 @@ function appendInlineMarkdown(parent, text) {
 
     if (token.startsWith("**") || token.startsWith("__")) {
       element = document.createElement("strong");
+      element.textContent = token.slice(2, -2);
+    } else if (token.startsWith("~~")) {
+      element = document.createElement("del");
       element.textContent = token.slice(2, -2);
     } else if (token.startsWith("`")) {
       element = document.createElement("code");
@@ -159,7 +189,10 @@ function appendInlineMarkdown(parent, text) {
 function renderMarkdown(container, content) {
   container.replaceChildren();
 
-  const lines = String(content || "").replace(/\r/g, "").split("\n");
+  const lines = String(content || "")
+    .replace(/\r/g, "")
+    .split("\n");
+
   let paragraph = [];
   let list = null;
   let codeLines = [];
@@ -168,6 +201,7 @@ function renderMarkdown(container, content) {
 
   function flushParagraph() {
     if (!paragraph.length) return;
+
     const p = document.createElement("p");
     appendInlineMarkdown(p, paragraph.join(" "));
     container.append(p);
@@ -184,16 +218,73 @@ function renderMarkdown(container, content) {
   function flushCode() {
     const pre = document.createElement("pre");
     const code = document.createElement("code");
-    if (codeLanguage) code.dataset.language = codeLanguage;
+
+    if (codeLanguage) {
+      code.dataset.language = codeLanguage;
+    }
+
     code.textContent = codeLines.join("\n");
     pre.append(code);
     container.append(pre);
+
     codeLines = [];
     codeLanguage = "";
   }
 
-  for (const line of lines) {
-    const trimmed = line.trim();
+  function isTableSeparator(line) {
+    return /^\|?[\s:|-]+\|?$/.test(line.trim()) &&
+      line.includes("-");
+  }
+
+  function renderTable(startIndex) {
+    const headers = lines[startIndex]
+      .trim()
+      .replace(/^\||\|$/g, "")
+      .split("|")
+      .map(value => value.trim());
+
+    const table = document.createElement("table");
+    const thead = document.createElement("thead");
+    const tbody = document.createElement("tbody");
+    const headerRow = document.createElement("tr");
+
+    headers.forEach(value => {
+      const th = document.createElement("th");
+      appendInlineMarkdown(th, value);
+      headerRow.append(th);
+    });
+
+    thead.append(headerRow);
+
+    let index = startIndex + 2;
+
+    while (index < lines.length && lines[index].includes("|")) {
+      const values = lines[index]
+        .trim()
+        .replace(/^\||\|$/g, "")
+        .split("|")
+        .map(value => value.trim());
+
+      const row = document.createElement("tr");
+
+      headers.forEach((_, columnIndex) => {
+        const td = document.createElement("td");
+        appendInlineMarkdown(td, values[columnIndex] || "");
+        row.append(td);
+      });
+
+      tbody.append(row);
+      index++;
+    }
+
+    table.append(thead, tbody);
+    container.append(table);
+
+    return index;
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
 
     if (trimmed.startsWith("```")) {
       flushParagraph();
@@ -206,11 +297,12 @@ function renderMarkdown(container, content) {
         inCode = false;
         flushCode();
       }
+
       continue;
     }
 
     if (inCode) {
-      codeLines.push(line);
+      codeLines.push(lines[i]);
       continue;
     }
 
@@ -220,14 +312,45 @@ function renderMarkdown(container, content) {
       continue;
     }
 
+    if (
+      trimmed.includes("|") &&
+      i + 1 < lines.length &&
+      isTableSeparator(lines[i + 1])
+    ) {
+      flushParagraph();
+      closeList();
+      i = renderTable(i) - 1;
+      continue;
+    }
+
+    if (/^---+$/.test(trimmed)) {
+      flushParagraph();
+      closeList();
+      container.append(document.createElement("hr"));
+      continue;
+    }
+
     const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
 
     if (heading) {
       flushParagraph();
       closeList();
+
       const h = document.createElement("h" + heading[1].length);
       appendInlineMarkdown(h, heading[2]);
       container.append(h);
+      continue;
+    }
+
+    const quote = trimmed.match(/^>\s?(.*)$/);
+
+    if (quote) {
+      flushParagraph();
+      closeList();
+
+      const blockquote = document.createElement("blockquote");
+      appendInlineMarkdown(blockquote, quote[1]);
+      container.append(blockquote);
       continue;
     }
 
@@ -236,6 +359,7 @@ function renderMarkdown(container, content) {
 
     if (bullet || numbered) {
       flushParagraph();
+
       const type = bullet ? "ul" : "ol";
 
       if (!list || list.tagName.toLowerCase() !== type) {
@@ -254,6 +378,7 @@ function renderMarkdown(container, content) {
   }
 
   if (inCode) flushCode();
+
   flushParagraph();
   closeList();
 }
@@ -262,7 +387,8 @@ function addMessage(role, content, image = "", actions = true) {
   welcome.hidden = true;
 
   const article = document.createElement("article");
-  article.className = `message ${role === "assistant" ? "assistant" : "user"}`;
+  article.className =
+    `message ${role === "assistant" ? "assistant" : "user"}`;
 
   const avatar = document.createElement("div");
   avatar.className = "message-avatar";
@@ -277,6 +403,7 @@ function addMessage(role, content, image = "", actions = true) {
 
   const text = document.createElement("div");
   text.className = "message-text";
+
   renderMarkdown(text, content);
 
   body.append(label);
@@ -312,11 +439,15 @@ function addMessage(role, content, image = "", actions = true) {
     body.append(bar);
   }
 
-  if (role === "user") article.append(body, avatar);
-  else article.append(avatar, body);
+  if (role === "user") {
+    article.append(body, avatar);
+  } else {
+    article.append(avatar, body);
+  }
 
   messagesEl.append(article);
   article.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
   return text;
 }
 
@@ -332,46 +463,74 @@ function ensureChat(firstMessage) {
 
   chats.unshift(chat);
   activeChatId = chat.id;
+
   return chat;
 }
 
 function resizeInput() {
+  if (!input) return;
+
   input.style.height = "auto";
   input.style.height = Math.min(input.scrollHeight, 180) + "px";
 }
 
 function clearAttachment() {
   attachment = "";
-  fileInput.value = "";
+
+  if (fileInput) fileInput.value = "";
+
   $("#attachment-preview").hidden = true;
   $("#attachment-image").removeAttribute("src");
 }
 
 function closeSidebar() {
-  $("#sidebar").classList.remove("open");
-  $("#mobile-backdrop").classList.remove("show");
+  $("#sidebar")?.classList.remove("open");
+  $("#mobile-backdrop")?.classList.remove("show");
 }
 
 function setTheme(dark) {
   document.body.classList.toggle("dark", dark);
-  localStorage.setItem("scanty-ai-theme", dark ? "dark" : "light");
+
+  try {
+    localStorage.setItem(
+      "scanty-ai-theme",
+      dark ? "dark" : "light"
+    );
+  } catch {}
 }
 
 function addTyping() {
+  $("#typing-indicator")?.remove();
+
   const node = document.createElement("article");
   node.className = "message assistant";
   node.id = "typing-indicator";
 
-  node.innerHTML =
-    '<div class="message-avatar">✦</div>' +
-    '<div class="message-body">' +
-    '<div class="message-role">SCANTY AI</div>' +
-    '<div class="typing"><i></i><i></i><i></i></div>' +
-    '</div>';
+  const avatar = document.createElement("div");
+  avatar.className = "message-avatar";
+  avatar.textContent = "✦";
 
+  const body = document.createElement("div");
+  body.className = "message-body";
+
+  const label = document.createElement("div");
+  label.className = "message-role";
+  label.textContent = "SCANTY AI";
+
+  const dots = document.createElement("div");
+  dots.className = "typing";
+
+  for (let i = 0; i < 3; i++) {
+    dots.append(document.createElement("i"));
+  }
+
+  body.append(label, dots);
+  node.append(avatar, body);
   messagesEl.append(node);
+
   node.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
+
 
 async function sendMessage(textOverride) {
   if (busy) return;
@@ -385,7 +544,8 @@ async function sendMessage(textOverride) {
 
   const imageForMessage = attachment;
   const chat = ensureChat(text || "Homework photo");
-  const userMessage = text || "Please solve the attached homework photo.";
+  const userMessage =
+    text || "Please solve the attached homework photo.";
 
   chat.messages.push({
     role: "user",
@@ -434,11 +594,15 @@ async function sendMessage(textOverride) {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      throw new Error(data.error || "SCANTY AI could not answer. Please try again.");
+      throw new Error(
+        data.error || "SCANTY AI could not answer. Please try again."
+      );
     }
 
     if (!data.reply) {
-      throw new Error("The AI returned an empty response. Please try again.");
+      throw new Error(
+        "The AI returned an empty response. Please try again."
+      );
     }
 
     $("#typing-indicator")?.remove();
@@ -453,7 +617,8 @@ async function sendMessage(textOverride) {
   } catch (error) {
     $("#typing-indicator")?.remove();
 
-    const message = error.message || "Something went wrong. Please try again.";
+    const message =
+      error.message || "Something went wrong. Please try again.";
 
     chat.messages.push({
       role: "assistant",
@@ -479,7 +644,11 @@ form.addEventListener("submit", event => {
 input.addEventListener("input", resizeInput);
 
 input.addEventListener("keydown", event => {
-  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+  if (
+    event.key === "Enter" &&
+    !event.shiftKey &&
+    !event.isComposing
+  ) {
     event.preventDefault();
     form.requestSubmit();
   }
@@ -501,16 +670,21 @@ $("#search-chats").addEventListener("input", event => {
 
 $("#clear-history").addEventListener("click", () => {
   if (!chats.length) return;
+
   chats = [];
   activeChatId = null;
+
   saveChats();
   newChat();
+
   toast("Conversation history cleared from this device.");
 });
 
 // IMAGE ATTACHMENTS
 
-$("#attach-button").addEventListener("click", () => fileInput.click());
+$("#attach-button").addEventListener("click", () => {
+  fileInput.click();
+});
 
 fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
@@ -518,11 +692,13 @@ fileInput.addEventListener("change", () => {
 
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
     toast("Choose a JPG, PNG or WEBP image.");
+    clearAttachment();
     return;
   }
 
   if (file.size > 5 * 1024 * 1024) {
     toast("Image must be smaller than 5 MB.");
+    clearAttachment();
     return;
   }
 
@@ -534,7 +710,10 @@ fileInput.addEventListener("change", () => {
     $("#attachment-preview").hidden = false;
   };
 
-  reader.onerror = () => toast("Could not read that image.");
+  reader.onerror = () => {
+    toast("Could not read that image.");
+  };
+
   reader.readAsDataURL(file);
 });
 
@@ -568,8 +747,11 @@ $("#settings-modal").addEventListener("click", event => {
 
 $("#modal-clear-history").addEventListener("click", () => {
   chats = [];
+  activeChatId = null;
+
   saveChats();
   newChat();
+
   $("#settings-modal").hidden = true;
   toast("History cleared.");
 });
@@ -586,10 +768,14 @@ document.querySelectorAll(".nav-item").forEach(button => {
 
     const prompts = {
       chat: "",
-      study: "Act as my study tutor. Teach me a topic step by step, ask what I already know, and check my understanding.",
-      quiz: "Create a short practice quiz for me. Ask me for the subject and topic if I have not provided them.",
-      flashcards: "Help me create useful study flashcards. Ask me for the topic if I have not provided one.",
-      writing: "Help me plan, improve, or understand a piece of writing. Keep my own voice and explain your edits."
+      study:
+        "Act as my study tutor. Teach me a topic step by step, ask what I already know, and check my understanding.",
+      quiz:
+        "Create a short practice quiz for me. Ask me for the subject and topic if I have not provided them.",
+      flashcards:
+        "Help me create useful study flashcards. Ask me for the topic if I have not provided one.",
+      writing:
+        "Help me plan, improve, or understand a piece of writing. Keep my own voice and explain your edits."
     };
 
     if (button.dataset.tool === "chat") {
@@ -630,6 +816,7 @@ $("#voice-button").addEventListener("click", () => {
     input.value = Array.from(event.results)
       .map(result => result[0].transcript)
       .join("");
+
     resizeInput();
   };
 
@@ -666,6 +853,7 @@ fetch("/api/health")
     if (!data.aiConfigured) {
       $(".status-pill").innerHTML =
         '<i style="background:#d99b42"></i> Setup needed';
+
       toast("AI provider key is not configured on the server.");
     }
   })
@@ -680,7 +868,9 @@ fetch("/api/health")
 
 function showModal(id) {
   document.querySelectorAll(".modal-backdrop").forEach(modal => {
-    if (modal.id !== "settings-modal") modal.hidden = true;
+    if (modal.id !== "settings-modal") {
+      modal.hidden = true;
+    }
   });
 
   const modal = document.getElementById(id);
@@ -705,7 +895,9 @@ async function apiRequest(url, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.error || "The request could not be completed.");
+    throw new Error(
+      data.error || "The request could not be completed."
+    );
   }
 
   return data;
@@ -717,7 +909,7 @@ function updateAccountButton() {
 
   button.textContent = currentAccount
     ? (currentAccount.name || "My account").split(" ")[0]
-    : "Sign up";
+    : "Sign in";
 
   if (!currentAccount) return;
 
@@ -743,18 +935,22 @@ function updateAccountButton() {
 async function refreshAccount() {
   try {
     const data = await apiRequest("/api/auth/me");
-    currentAccount = data.user;
+
+    currentAccount = data.user || null;
     updateAccountButton();
+
     return currentAccount;
   } catch {
     currentAccount = null;
     updateAccountButton();
+
     return null;
   }
 }
 
 function setAuthMode(mode) {
   authMode = mode;
+
   const registering = mode === "register";
 
   $("#login-tab").classList.toggle("active", !registering);
@@ -777,13 +973,13 @@ function setAuthMode(mode) {
   $("#auth-password").placeholder = "At least 8 characters";
 
   $("#auth-note").textContent = registering
-    ? "Create an account to save your learning progress and request Premium."
+    ? "Create an account to access your SCANTY AI workspace and request Premium."
     : "Sign in to access your SCANTY AI account.";
 }
 
-// ONE-TAP SIGN UP
+// ACCOUNT BUTTON
 
-$("#account-button").addEventListener("click", () => {
+$("#account-button").addEventListener("click", async () => {
   showModal("account-modal");
 
   $("#auth-panel").hidden = false;
@@ -791,12 +987,12 @@ $("#account-button").addEventListener("click", () => {
 
   setAuthMode("register");
 
-  refreshAccount().then(user => {
-    if (user) {
-      $("#auth-panel").hidden = true;
-      $("#account-panel").hidden = false;
-    }
-  });
+  const user = await refreshAccount();
+
+  if (user) {
+    $("#auth-panel").hidden = true;
+    $("#account-panel").hidden = false;
+  }
 });
 
 // AUTH TABS
@@ -815,6 +1011,8 @@ $("#auth-form").addEventListener("submit", async event => {
   event.preventDefault();
 
   const button = $("#auth-submit");
+  if (button.disabled) return;
+
   button.disabled = true;
 
   try {
@@ -824,11 +1022,17 @@ $("#auth-form").addEventListener("submit", async event => {
     };
 
     if (payload.password.length < 8) {
-      throw new Error("Password must be at least 8 characters.");
+      throw new Error(
+        "Password must be at least 8 characters."
+      );
     }
 
     if (authMode === "register") {
       payload.name = $("#auth-name").value.trim();
+
+      if (payload.name.length < 2) {
+        throw new Error("Please enter your full name.");
+      }
     }
 
     const endpoint = authMode === "register"
@@ -840,11 +1044,12 @@ $("#auth-form").addEventListener("submit", async event => {
       body: JSON.stringify(payload)
     });
 
-    currentAccount = data.user;
+    currentAccount = data.user || null;
     updateAccountButton();
 
     $("#auth-panel").hidden = true;
     $("#account-panel").hidden = false;
+
     $("#auth-form").reset();
 
     toast(
@@ -863,7 +1068,9 @@ $("#auth-form").addEventListener("submit", async event => {
 
 $("#logout-button").addEventListener("click", async () => {
   try {
-    await apiRequest("/api/auth/logout", { method: "POST" });
+    await apiRequest("/api/auth/logout", {
+      method: "POST"
+    });
 
     currentAccount = null;
     updateAccountButton();
@@ -872,6 +1079,7 @@ $("#logout-button").addEventListener("click", async () => {
     $("#account-panel").hidden = true;
 
     closeModal("account-modal");
+
     toast("You have signed out.");
   } catch (error) {
     toast(error.message);
@@ -894,12 +1102,14 @@ async function openPremium() {
     $("#account-panel").hidden = true;
 
     setAuthMode("login");
+
     toast("Please sign in before requesting Premium.");
     return;
   }
 
   if (user.role === "admin") {
     closeModal("premium-modal");
+
     toast("Administrator accounts do not need Premium.");
     return;
   }
@@ -907,18 +1117,47 @@ async function openPremium() {
   try {
     const data = await apiRequest("/api/premium/info");
 
-    $(".premium-price strong").textContent = `GH₵${data.price}`;
+    $(".premium-price strong").textContent =
+      `GH₵${data.price}`;
 
-    $(".payment-instructions").innerHTML = `
-      <p><strong>Manual MoMo payment</strong></p>
-      <div><span>Mobile Money number</span><strong>${data.momoNumber}</strong></div>
-      <div><span>Account name</span><strong>${data.accountName}</strong></div>
-      <p class="modal-note">
-        Send GH₵${data.price} to this account.
-        Submit your transaction details below.
-        Premium activates only after administrator approval.
-      </p>
-    `;
+    const instructions = $(".payment-instructions");
+    instructions.replaceChildren();
+
+    const heading = document.createElement("p");
+    const headingStrong = document.createElement("strong");
+
+    headingStrong.textContent = "Manual MoMo payment";
+    heading.append(headingStrong);
+
+    const numberRow = document.createElement("div");
+    const numberLabel = document.createElement("span");
+    const numberValue = document.createElement("strong");
+
+    numberLabel.textContent = "Mobile Money number";
+    numberValue.textContent = data.momoNumber || "";
+
+    numberRow.append(numberLabel, numberValue);
+
+    const nameRow = document.createElement("div");
+    const nameLabel = document.createElement("span");
+    const nameValue = document.createElement("strong");
+
+    nameLabel.textContent = "Account name";
+    nameValue.textContent = data.accountName || "";
+
+    nameRow.append(nameLabel, nameValue);
+
+    const note = document.createElement("p");
+    note.className = "modal-note";
+    note.textContent =
+      `Send GH₵${data.price} to this account. Submit your transaction details below. Premium activates only after administrator approval.`;
+
+    instructions.append(
+      heading,
+      numberRow,
+      nameRow,
+      note
+    );
   } catch (error) {
     toast(error.message);
   }
@@ -939,6 +1178,8 @@ $("#payment-form").addEventListener("submit", async event => {
   const button = event.submitter ||
     $("#payment-form").querySelector('[type="submit"]');
 
+  if (button.disabled) return;
+
   button.disabled = true;
 
   try {
@@ -956,6 +1197,7 @@ $("#payment-form").addEventListener("submit", async event => {
       data.message || "Your payment request has been submitted.";
 
     $("#payment-form").reset();
+
     toast("Payment submitted for verification.");
   } catch (error) {
     toast(error.message);
@@ -995,21 +1237,24 @@ async function loadAdminPayments() {
       card.className = "admin-payment-card";
 
       const title = document.createElement("strong");
-      title.textContent = payment.userName || payment.userEmail;
+      title.textContent =
+        payment.userName || payment.userEmail || "Student";
 
       const details = document.createElement("p");
       details.textContent =
-        `${payment.userEmail} · GH₵${payment.amount} · ${payment.status.toUpperCase()}`;
+        `${payment.userEmail} · GH₵${payment.amount} · ${String(payment.status || "").toUpperCase()}`;
 
       const sender = document.createElement("p");
       sender.textContent =
         `Sender: ${payment.senderName} (${payment.senderNumber})`;
 
       const reference = document.createElement("p");
-      reference.textContent = `Reference: ${payment.reference}`;
+      reference.textContent =
+        `Reference: ${payment.reference}`;
 
       const date = document.createElement("small");
-      date.textContent = new Date(payment.createdAt).toLocaleString();
+      date.textContent =
+        new Date(payment.createdAt).toLocaleString();
 
       card.append(title, details, sender, reference, date);
 
@@ -1062,7 +1307,8 @@ async function reviewPayment(id, decision) {
       }
     );
 
-    toast(data.message);
+    toast(data.message || "Payment review completed.");
+
     await loadAdminPayments();
     await refreshAccount();
   } catch (error) {
@@ -1070,13 +1316,20 @@ async function reviewPayment(id, decision) {
   }
 }
 
+// OPEN ADMIN DASHBOARD
+
 $("#admin-dashboard-button").addEventListener("click", async () => {
   closeModal("account-modal");
+
   showModal("admin-modal");
+
   await loadAdminPayments();
 });
 
-$("#refresh-payments").addEventListener("click", loadAdminPayments);
+$("#refresh-payments").addEventListener(
+  "click",
+  loadAdminPayments
+);
 
 // CLOSE MODALS
 
@@ -1090,7 +1343,9 @@ document.querySelectorAll(
   "#account-modal, #premium-modal, #admin-modal"
 ).forEach(modal => {
   modal.addEventListener("click", event => {
-    if (event.target === modal) modal.hidden = true;
+    if (event.target === modal) {
+      modal.hidden = true;
+    }
   });
 });
 
