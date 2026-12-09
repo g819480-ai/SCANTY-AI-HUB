@@ -125,3 +125,399 @@ $("#mobile-backdrop").addEventListener("click",closeSidebar);
 setTheme(localStorage.getItem("scanty-ai-theme")==="dark");
 renderHistory();
 fetch("/api/health").then(r=>r.json()).then(data=>{if(!data.aiConfigured){$(".status-pill").innerHTML="<i style='background:#d99b42'></i> Setup needed";toast("AI provider key is not configured on the server.")}}).catch(()=>{$(".status-pill").innerHTML="<i style='background:#d99b42'></i> Server check needed"});
+
+// ==========================================
+// SCANTY AI ACCOUNTS, PREMIUM AND ADMIN
+// ==========================================
+
+let currentAccount = null;
+let authMode = "login";
+
+function showModal(id) {
+  document.querySelectorAll(".modal-backdrop").forEach(modal => {
+    if (modal.id !== "settings-modal") modal.hidden = true;
+  });
+  const modal = document.getElementById(id);
+  if (modal) modal.hidden = false;
+}
+
+function closeModal(id) {
+  const modal = document.getElementById(id);
+  if (modal) modal.hidden = true;
+}
+
+async function apiRequest(url, options = {}) {
+  const response = await fetch(url, {
+    credentials: "same-origin",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || "The request could not be completed.");
+  }
+
+  return data;
+}
+
+function updateAccountButton() {
+  const button = $("#account-button");
+
+  if (!button) return;
+
+  button.textContent = currentAccount
+    ? (currentAccount.name || "My account").split(" ")[0]
+    : "Sign in";
+
+  if (currentAccount) {
+    $("#account-name").textContent = currentAccount.name;
+    $("#account-email").textContent = currentAccount.email;
+
+    $("#account-plan").textContent =
+      currentAccount.role === "admin"
+        ? "Administrator"
+        : currentAccount.premiumActive
+          ? "Premium member"
+          : "Free plan";
+
+    $("#admin-dashboard-button").hidden =
+      currentAccount.role !== "admin";
+
+    $("#account-premium-button").textContent =
+      currentAccount.premiumActive
+        ? "View Premium payment history"
+        : "Upgrade to Premium";
+  }
+}
+
+async function refreshAccount() {
+  try {
+    const data = await apiRequest("/api/auth/me");
+    currentAccount = data.user;
+    updateAccountButton();
+  } catch {
+    currentAccount = null;
+    updateAccountButton();
+  }
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+
+  const registering = mode === "register";
+
+  $("#login-tab").classList.toggle("active", !registering);
+  $("#register-tab").classList.toggle("active", registering);
+
+  $("#auth-name").hidden = !registering;
+  $("#auth-name-label").hidden = !registering;
+
+  $("#auth-name").required = registering;
+
+  $("#auth-title");
+  $("#account-title").textContent =
+    registering ? "Create your account" : "Welcome back";
+
+  $("#auth-submit").textContent =
+    registering ? "Create account" : "Sign in";
+
+  $("#auth-password").autocomplete =
+    registering ? "new-password" : "current-password";
+
+  $("#auth-note").textContent = registering
+    ? "Create an account to save your learning progress and request Premium."
+    : "Sign in to access your SCANTY AI account.";
+}
+
+$("#account-button").addEventListener("click", async () => {
+  await refreshAccount();
+
+  if (currentAccount) {
+    $("#auth-panel").hidden = true;
+    $("#account-panel").hidden = false;
+  } else {
+    $("#auth-panel").hidden = false;
+    $("#account-panel").hidden = true;
+    setAuthMode("login");
+  }
+
+  showModal("account-modal");
+});
+
+$("#login-tab").addEventListener("click", () => setAuthMode("login"));
+$("#register-tab").addEventListener("click", () => setAuthMode("register"));
+
+$("#auth-form").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const button = $("#auth-submit");
+  button.disabled = true;
+
+  try {
+    const payload = {
+      email: $("#auth-email").value.trim(),
+      password: $("#auth-password").value
+    };
+
+    if (authMode === "register") {
+      payload.name = $("#auth-name").value.trim();
+    }
+
+    const endpoint = authMode === "register"
+      ? "/api/auth/register"
+      : "/api/auth/login";
+
+    const data = await apiRequest(endpoint, {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+
+    currentAccount = data.user;
+    updateAccountButton();
+
+    $("#auth-panel").hidden = true;
+    $("#account-panel").hidden = false;
+
+    $("#auth-form").reset();
+    toast(authMode === "register"
+      ? "Your account has been created."
+      : "Welcome back.");
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+$("#logout-button").addEventListener("click", async () => {
+  try {
+    await apiRequest("/api/auth/logout", { method: "POST" });
+    currentAccount = null;
+    updateAccountButton();
+    closeModal("account-modal");
+    toast("You have signed out.");
+  } catch (error) {
+    toast(error.message);
+  }
+});
+
+async function openPremium() {
+  await refreshAccount();
+
+  if (!currentAccount) {
+    showModal("account-modal");
+    $("#auth-panel").hidden = false;
+    $("#account-panel").hidden = true;
+    setAuthMode("login");
+    toast("Sign in before requesting Premium.");
+    return;
+  }
+
+  if (currentAccount.role === "admin") {
+    toast("Administrator accounts do not need a Premium subscription.");
+    return;
+  }
+
+  showModal("premium-modal");
+
+  try {
+    const data = await apiRequest("/api/premium/info");
+    document.querySelector(".premium-price strong").textContent =
+      `GH₵${data.price}`;
+
+    $("#payment-status").hidden = true;
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+$("#upgrade-button").addEventListener("click", openPremium);
+$("#account-premium-button").addEventListener("click", () => {
+  closeModal("account-modal");
+  openPremium();
+});
+
+$("#payment-form").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const button = event.submitter;
+  if (button) button.disabled = true;
+
+  try {
+    const data = await apiRequest("/api/premium/request", {
+      method: "POST",
+      body: JSON.stringify({
+        senderName: $("#payment-sender-name").value.trim(),
+        senderNumber: $("#payment-sender-number").value.trim(),
+        reference: $("#payment-reference").value.trim()
+      })
+    });
+
+    $("#payment-status").hidden = false;
+    $("#payment-status").textContent =
+      data.message + " Your request is now pending review.";
+
+    $("#payment-form").reset();
+    toast("Payment request submitted.");
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+async function loadAdminPayments() {
+  const container = $("#admin-payment-list");
+  container.replaceChildren();
+
+  try {
+    const data = await apiRequest("/api/admin/payments");
+
+    if (!data.payments.length) {
+      container.textContent = "No payment requests yet.";
+      return;
+    }
+
+    data.payments.forEach(payment => {
+      const card = document.createElement("article");
+      card.className = "admin-payment-card";
+
+      const title = document.createElement("strong");
+      title.textContent = payment.userName || payment.userEmail;
+
+      const details = document.createElement("p");
+      details.textContent =
+        `${payment.userEmail} · GH₵${payment.amount} · ${payment.status.toUpperCase()}`;
+
+      const sender = document.createElement("p");
+      sender.textContent =
+        `Sender: ${payment.senderName} (${payment.senderNumber})`;
+
+      const reference = document.createElement("p");
+      reference.textContent = `Reference: ${payment.reference}`;
+
+      const date = document.createElement("small");
+      date.textContent = new Date(payment.createdAt).toLocaleString();
+
+      card.append(title, details, sender, reference, date);
+
+      if (payment.status === "pending") {
+        const actions = document.createElement("div");
+        actions.className = "admin-payment-actions";
+
+        const approve = document.createElement("button");
+        approve.className = "modal-primary";
+        approve.textContent = "Approve";
+
+        const reject = document.createElement("button");
+        reject.className = "setting-action danger";
+        reject.textContent = "Reject";
+
+        approve.addEventListener("click", () =>
+          reviewPayment(payment.id, "approve")
+        );
+
+        reject.addEventListener("click", () =>
+          reviewPayment(payment.id, "reject")
+        );
+
+        actions.append(approve, reject);
+        card.append(actions);
+      }
+
+      container.append(card);
+    });
+  } catch (error) {
+    container.textContent = error.message;
+  }
+}
+
+async function reviewPayment(id, decision) {
+  const confirmation = decision === "approve"
+    ? "Confirm that you have verified this MoMo payment before approving it?"
+    : "Are you sure you want to reject this payment request?";
+
+  if (!window.confirm(confirmation)) return;
+
+  try {
+    const data = await apiRequest(
+      `/api/admin/payments/${encodeURIComponent(id)}/review`,
+      {
+        method: "POST",
+        body: JSON.stringify({ decision })
+      }
+    );
+
+    toast(data.message);
+    await loadAdminPayments();
+    await refreshAccount();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+$("#admin-dashboard-button").addEventListener("click", async () => {
+  closeModal("account-modal");
+  showModal("admin-modal");
+  await loadAdminPayments();
+});
+
+$("#refresh-payments").addEventListener("click", loadAdminPayments);
+
+// One-time administrator setup
+const bootstrapLink = document.createElement("button");
+bootstrapLink.type = "button";
+bootstrapLink.className = "setting-action";
+bootstrapLink.textContent = "Initial administrator setup";
+bootstrapLink.addEventListener("click", () => showModal("bootstrap-modal"));
+$("#auth-panel").append(bootstrapLink);
+
+$("#bootstrap-form").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const button = event.submitter;
+  if (button) button.disabled = true;
+
+  try {
+    const data = await apiRequest("/api/admin/bootstrap", {
+      method: "POST",
+      body: JSON.stringify({
+        email: $("#bootstrap-email").value.trim(),
+        password: $("#bootstrap-password").value,
+        bootstrapSecret: $("#bootstrap-secret").value
+      })
+    });
+
+    currentAccount = data.user;
+    updateAccountButton();
+    closeModal("bootstrap-modal");
+    closeModal("account-modal");
+    toast("Administrator account created successfully.");
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+// Close account, payment, admin and setup modals
+document.querySelectorAll("[data-close-modal]").forEach(button => {
+  button.addEventListener("click", () => {
+    closeModal(button.dataset.closeModal);
+  });
+});
+
+document.querySelectorAll(
+  "#account-modal, #premium-modal, #admin-modal, #bootstrap-modal"
+).forEach(modal => {
+  modal.addEventListener("click", event => {
+    if (event.target === modal) modal.hidden = true;
+  });
+});
+
+refreshAccount();
