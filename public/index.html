@@ -87,6 +87,136 @@
     </main>
   </div>
 
+  
+<!-- ACCOUNT MODAL -->
+<div class="modal-backdrop" id="account-modal" hidden>
+  <section class="settings-modal premium-modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div>
+        <span class="modal-kicker">SCANTY AI ACCOUNT</span>
+        <h2 id="account-title">Welcome back</h2>
+      </div>
+      <button class="icon-button" data-close-modal="account-modal">×</button>
+    </div>
+
+    <div id="auth-panel">
+      <div class="auth-tabs">
+        <button id="login-tab" class="auth-tab active">Sign in</button>
+        <button id="register-tab" class="auth-tab">Create account</button>
+      </div>
+
+      <form id="auth-form">
+        <label class="field-label" id="auth-name-label" hidden>Full name</label>
+        <input id="auth-name" class="account-input" maxlength="70" placeholder="Your full name" hidden>
+
+        <label class="field-label">Email address</label>
+        <input id="auth-email" class="account-input" type="email" required autocomplete="email" placeholder="you@example.com">
+
+        <label class="field-label">Password</label>
+        <input id="auth-password" class="account-input" type="password" required minlength="10" autocomplete="current-password" placeholder="At least 10 characters">
+
+        <button class="modal-primary" type="submit" id="auth-submit">Sign in</button>
+      </form>
+
+      <p class="modal-note" id="auth-note">Sign in to access your SCANTY AI account.</p>
+    </div>
+
+    <div id="account-panel" hidden>
+      <div class="account-summary">
+        <div class="account-avatar">S</div>
+        <div>
+          <strong id="account-name"></strong>
+          <small id="account-email"></small>
+          <span id="account-plan" class="account-plan">Free plan</span>
+        </div>
+      </div>
+
+      <button class="modal-primary" id="account-premium-button">Upgrade to Premium</button>
+      <button class="setting-action account-admin-button" id="admin-dashboard-button" hidden>Open admin dashboard</button>
+      <button class="setting-action danger" id="logout-button">Sign out</button>
+    </div>
+  </section>
+</div>
+
+<!-- PREMIUM PAYMENT MODAL -->
+<div class="modal-backdrop" id="premium-modal" hidden>
+  <section class="settings-modal premium-modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div>
+        <span class="modal-kicker">SCANTY AI PREMIUM</span>
+        <h2>Learn without limits</h2>
+      </div>
+      <button class="icon-button" data-close-modal="premium-modal">×</button>
+    </div>
+
+    <div class="premium-price">
+      <strong>GH₵100</strong><span>/ 30 days</span>
+    </div>
+
+    <div class="payment-instructions">
+      <p><strong>Manual MoMo payment</strong></p>
+      <div><span>Mobile Money number</span><strong>053 857 3022</strong></div>
+      <div><span>Account name</span><strong>Queenstar Ofori</strong></div>
+      <p class="modal-note">Send GH₵100 to the account above. Then submit your transaction details below. Your Premium access starts only after the administrator verifies and approves your payment.</p>
+    </div>
+
+    <form id="payment-form">
+      <label class="field-label">Name used for payment</label>
+      <input class="account-input" id="payment-sender-name" required maxlength="100" placeholder="Sender's name">
+
+      <label class="field-label">Sender's MoMo number</label>
+      <input class="account-input" id="payment-sender-number" required maxlength="30" placeholder="Your MoMo number">
+
+      <label class="field-label">Transaction reference / ID</label>
+      <input class="account-input" id="payment-reference" required maxlength="100" placeholder="Enter transaction reference">
+
+      <button class="modal-primary" type="submit">Submit for verification</button>
+    </form>
+
+    <div id="payment-status" class="modal-note" hidden></div>
+  </section>
+</div>
+
+<!-- ADMIN DASHBOARD -->
+<div class="modal-backdrop" id="admin-modal" hidden>
+  <section class="settings-modal admin-modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div>
+        <span class="modal-kicker">ADMINISTRATION</span>
+        <h2>Payment approvals</h2>
+      </div>
+      <button class="icon-button" data-close-modal="admin-modal">×</button>
+    </div>
+    <button class="setting-action" id="refresh-payments">Refresh requests</button>
+    <div id="admin-payment-list" class="admin-payment-list">
+      <p class="modal-note">Loading payment requests…</p>
+    </div>
+  </section>
+</div>
+
+<!-- ONE-TIME ADMIN SETUP -->
+<div class="modal-backdrop" id="bootstrap-modal" hidden>
+  <section class="settings-modal premium-modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div>
+        <span class="modal-kicker">INITIAL ADMIN SETUP</span>
+        <h2>Create administrator</h2>
+      </div>
+      <button class="icon-button" data-close-modal="bootstrap-modal">×</button>
+    </div>
+    <form id="bootstrap-form">
+      <label class="field-label">Administrator email</label>
+      <input class="account-input" type="email" id="bootstrap-email" value="scantyads@gmail.com" required>
+      <label class="field-label">Administrator password</label>
+      <input class="account-input" type="password" id="bootstrap-password" minlength="12" required placeholder="At least 12 characters">
+      <label class="field-label">One-time setup secret</label>
+      <input class="account-input" type="password" id="bootstrap-secret" required placeholder="Your ADMIN_BOOTSTRAP_SECRET">
+      <button class="modal-primary" type="submit">Create administrator account</button>
+    </form>
+    <p class="modal-note">This setup can only succeed once, while no administrator account exists.</p>
+  </section>
+</div>
+
   <div class="modal-backdrop" id="settings-modal" hidden>
     <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div class="modal-head"><div><span class="modal-kicker">PREFERENCES</span><h2 id="settings-title">Your workspace</h2></div><button class="icon-button" id="close-settings" aria-label="Close settings">×</button></div>
