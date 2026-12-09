@@ -121,6 +121,143 @@ function openChat(id) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+/* SAFE MARKDOWN RENDERER */
+
+function appendInlineMarkdown(parent, text) {
+  const pattern = /(\*\*[^*]+\*\*|__.*?__|`[^`]+`|\*[^*]+\*)/g;
+  let lastIndex = 0;
+  let match;
+
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parent.append(document.createTextNode(text.slice(lastIndex, match.index)));
+    }
+
+    const token = match[0];
+    let element;
+
+    if (token.startsWith("**") || token.startsWith("__")) {
+      element = document.createElement("strong");
+      element.textContent = token.slice(2, -2);
+    } else if (token.startsWith("`")) {
+      element = document.createElement("code");
+      element.textContent = token.slice(1, -1);
+    } else {
+      element = document.createElement("em");
+      element.textContent = token.slice(1, -1);
+    }
+
+    parent.append(element);
+    lastIndex = pattern.lastIndex;
+  }
+
+  if (lastIndex < text.length) {
+    parent.append(document.createTextNode(text.slice(lastIndex)));
+  }
+}
+
+function renderMarkdown(container, content) {
+  container.replaceChildren();
+
+  const lines = String(content || "").replace(/\r/g, "").split("\n");
+  let paragraph = [];
+  let list = null;
+  let codeLines = [];
+  let inCode = false;
+  let codeLanguage = "";
+
+  function flushParagraph() {
+    if (!paragraph.length) return;
+    const p = document.createElement("p");
+    appendInlineMarkdown(p, paragraph.join(" "));
+    container.append(p);
+    paragraph = [];
+  }
+
+  function closeList() {
+    if (list) {
+      container.append(list);
+      list = null;
+    }
+  }
+
+  function flushCode() {
+    const pre = document.createElement("pre");
+    const code = document.createElement("code");
+    if (codeLanguage) code.dataset.language = codeLanguage;
+    code.textContent = codeLines.join("\n");
+    pre.append(code);
+    container.append(pre);
+    codeLines = [];
+    codeLanguage = "";
+  }
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+
+    if (trimmed.startsWith("```")) {
+      flushParagraph();
+      closeList();
+
+      if (!inCode) {
+        inCode = true;
+        codeLanguage = trimmed.slice(3).trim();
+      } else {
+        inCode = false;
+        flushCode();
+      }
+      continue;
+    }
+
+    if (inCode) {
+      codeLines.push(line);
+      continue;
+    }
+
+    if (!trimmed) {
+      flushParagraph();
+      closeList();
+      continue;
+    }
+
+    const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
+
+    if (heading) {
+      flushParagraph();
+      closeList();
+      const h = document.createElement("h" + heading[1].length);
+      appendInlineMarkdown(h, heading[2]);
+      container.append(h);
+      continue;
+    }
+
+    const bullet = trimmed.match(/^[-*+]\s+(.+)$/);
+    const numbered = trimmed.match(/^\d+[.)]\s+(.+)$/);
+
+    if (bullet || numbered) {
+      flushParagraph();
+      const type = bullet ? "ul" : "ol";
+
+      if (!list || list.tagName.toLowerCase() !== type) {
+        closeList();
+        list = document.createElement(type);
+      }
+
+      const li = document.createElement("li");
+      appendInlineMarkdown(li, (bullet || numbered)[1]);
+      list.append(li);
+      continue;
+    }
+
+    closeList();
+    paragraph.push(trimmed);
+  }
+
+  if (inCode) flushCode();
+  flushParagraph();
+  closeList();
+}
+
 function addMessage(role, content, image = "", actions = true) {
   welcome.hidden = true;
 
@@ -140,7 +277,7 @@ function addMessage(role, content, image = "", actions = true) {
 
   const text = document.createElement("div");
   text.className = "message-text";
-  text.textContent = content;
+  renderMarkdown(text, content);
 
   body.append(label);
 
@@ -371,6 +508,8 @@ $("#clear-history").addEventListener("click", () => {
   toast("Conversation history cleared from this device.");
 });
 
+// IMAGE ATTACHMENTS
+
 $("#attach-button").addEventListener("click", () => fileInput.click());
 
 fileInput.addEventListener("change", () => {
@@ -401,6 +540,8 @@ fileInput.addEventListener("change", () => {
 
 $("#remove-attachment").addEventListener("click", clearAttachment);
 
+// THEME
+
 $("#theme-toggle").addEventListener("click", () => {
   setTheme(!document.body.classList.contains("dark"));
 });
@@ -408,6 +549,8 @@ $("#theme-toggle").addEventListener("click", () => {
 $("#modal-theme-toggle").addEventListener("click", () => {
   setTheme(!document.body.classList.contains("dark"));
 });
+
+// SETTINGS
 
 $("#profile-button").addEventListener("click", () => {
   $("#settings-modal").hidden = false;
@@ -418,7 +561,9 @@ $("#close-settings").addEventListener("click", () => {
 });
 
 $("#settings-modal").addEventListener("click", event => {
-  if (event.target.id === "settings-modal") event.target.hidden = true;
+  if (event.target.id === "settings-modal") {
+    event.target.hidden = true;
+  }
 });
 
 $("#modal-clear-history").addEventListener("click", () => {
@@ -428,6 +573,8 @@ $("#modal-clear-history").addEventListener("click", () => {
   $("#settings-modal").hidden = true;
   toast("History cleared.");
 });
+
+// STUDY TOOLS
 
 document.querySelectorAll(".nav-item").forEach(button => {
   button.addEventListener("click", () => {
@@ -457,6 +604,8 @@ document.querySelectorAll(".nav-item").forEach(button => {
     closeSidebar();
   });
 });
+
+// VOICE INPUT
 
 $("#voice-button").addEventListener("click", () => {
   const SpeechRecognition =
@@ -495,6 +644,8 @@ $("#voice-button").addEventListener("click", () => {
   recognition.start();
   toast("Listening… speak now.");
 });
+
+// MOBILE SIDEBAR
 
 $("#open-sidebar").addEventListener("click", () => {
   $("#sidebar").classList.add("open");
@@ -631,7 +782,6 @@ function setAuthMode(mode) {
 }
 
 // ONE-TAP SIGN UP
-// Registration form appears immediately when the visitor taps the button.
 
 $("#account-button").addEventListener("click", () => {
   showModal("account-modal");
@@ -639,10 +789,8 @@ $("#account-button").addEventListener("click", () => {
   $("#auth-panel").hidden = false;
   $("#account-panel").hidden = true;
 
-  // This is intentionally register, not login.
   setAuthMode("register");
 
-  // Existing signed-in users see their account instead.
   refreshAccount().then(user => {
     if (user) {
       $("#auth-panel").hidden = true;
@@ -650,6 +798,8 @@ $("#account-button").addEventListener("click", () => {
     }
   });
 });
+
+// AUTH TABS
 
 $("#login-tab").addEventListener("click", () => {
   setAuthMode("login");
