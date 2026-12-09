@@ -1,149 +1,580 @@
-const $ = (selector) => document.querySelector(selector);
+
+const $ = selector => document.querySelector(selector);
+
 const HISTORY_KEY = "scanty-ai-chat-history-v1";
+
 const form = $("#chat-form");
 const input = $("#message-input");
 const messagesEl = $("#messages");
 const welcome = $("#welcome");
 const historyEl = $("#chat-history");
 const fileInput = $("#file-input");
+
 let attachment = "";
 let chats = loadChats();
 let activeChatId = null;
 let busy = false;
 let recognition = null;
-
-function loadChats(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]").slice(0,40)}catch{return[]}}
-function saveChats(){localStorage.setItem(HISTORY_KEY,JSON.stringify(chats.slice(0,40)));renderHistory()}
-function toast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("show"),2400)}
-function newId(){return `${Date.now()}-${Math.random().toString(36).slice(2,8)}`}
-function currentChat(){return chats.find(c=>c.id===activeChatId)}
-function newChat(){activeChatId=null;messagesEl.replaceChildren();welcome.hidden=false;input.value="";resizeInput();clearAttachment();renderHistory();input.focus();closeSidebar()}
-function renderHistory(filter=""){
-  historyEl.replaceChildren();
-  const list=chats.filter(c=>c.title.toLowerCase().includes(filter.toLowerCase()));
-  if(!list.length){const p=document.createElement("p");p.className="history-empty";p.textContent=filter?"No matching conversations.":"Your conversations will appear here.";historyEl.append(p);return}
-  list.forEach(chat=>{
-    const row=document.createElement("div");row.className="history-entry";
-    const open=document.createElement("button");open.type="button";open.textContent=chat.title;open.className=chat.id===activeChatId?"selected":"";
-    open.addEventListener("click",()=>openChat(chat.id));
-    const del=document.createElement("button");del.type="button";del.className="history-delete";del.textContent="×";del.title="Delete conversation";
-    del.addEventListener("click",()=>{chats=chats.filter(c=>c.id!==chat.id);if(activeChatId===chat.id)newChat();saveChats()});
-    row.append(open,del);historyEl.append(row);
-  });
-}
-function openChat(id){const chat=chats.find(c=>c.id===id);if(!chat)return;activeChatId=id;welcome.hidden=true;messagesEl.replaceChildren();chat.messages.forEach(m=>addMessage(m.role,m.content,m.image,false));renderHistory();closeSidebar();window.scrollTo({top:0,behavior:"smooth"})}
-function addMessage(role,content,image="",actions=true){
-  welcome.hidden=true;
-  const article=document.createElement("article");article.className=`message ${role==="assistant"?"assistant":"user"}`;
-  const avatar=document.createElement("div");avatar.className="message-avatar";avatar.textContent=role==="assistant"?"✦":"S";
-  const body=document.createElement("div");body.className="message-body";
-  const label=document.createElement("div");label.className="message-role";label.textContent=role==="assistant"?"SCANTY AI":"You";
-  const text=document.createElement("div");text.className="message-text";text.textContent=content;
-  body.append(label);
-  if(image){const img=document.createElement("img");img.className="message-image";img.src=image;img.alt="Attached homework image";body.append(img)}
-  body.append(text);
-  if(role==="assistant"&&actions){const bar=document.createElement("div");bar.className="message-actions";const copy=document.createElement("button");copy.textContent="Copy";copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(content);toast("Copied to clipboard.")}catch{toast("Copy is unavailable in this browser.")}});bar.append(copy);body.append(bar)}
-  if(role==="user")article.append(body,avatar);else article.append(avatar,body);
-  messagesEl.append(article);article.scrollIntoView({behavior:"smooth",block:"nearest"});return text;
-}
-function ensureChat(firstMessage){if(currentChat())return currentChat();const chat={id:newId(),title:firstMessage.slice(0,48)||"New conversation",createdAt:new Date().toISOString(),messages:[]};chats.unshift(chat);activeChatId=chat.id;return chat}
-function resizeInput(){input.style.height="auto";input.style.height=Math.min(input.scrollHeight,180)+"px"}
-function clearAttachment(){attachment="";fileInput.value="";$("#attachment-preview").hidden=true;$("#attachment-image").removeAttribute("src")}
-function closeSidebar(){$("#sidebar").classList.remove("open");$("#mobile-backdrop").classList.remove("show")}
-function setTheme(dark){document.body.classList.toggle("dark",dark);localStorage.setItem("scanty-ai-theme",dark?"dark":"light")}
-function addTyping(){const node=document.createElement("article");node.className="message assistant";node.id="typing-indicator";node.innerHTML='<div class="message-avatar">✦</div><div class="message-body"><div class="message-role">SCANTY AI</div><div class="typing"><i></i><i></i><i></i></div></div>';messagesEl.append(node);node.scrollIntoView({behavior:"smooth",block:"nearest"})}
-
-async function sendMessage(textOverride){
-  if(busy)return;
-  const text=(textOverride??input.value).trim();
-  if(!text&&!attachment){toast("Write a message or attach a homework photo first.");return}
-  const imageForMessage=attachment;
-  const chat=ensureChat(text||"Homework photo");
-  chat.messages.push({role:"user",content:text||"Please solve the attached homework photo.",image:imageForMessage});
-  addMessage("user",text||"Please solve the attached homework photo.",imageForMessage);
-  input.value="";resizeInput();clearAttachment();saveChats();
-  busy=true;$("#send-button").disabled=true;addTyping();
-  const subject=$("#subject-select").value;
-  const prior=chat.messages.slice(-9,-1).map(m=>`${m.role==="user"?"Student":"Tutor"}: ${m.content}`).join("\n\n");
-  const contextualQuestion=[prior?`Conversation so far:\n${prior}`:"",`Current message:\n${text||"Please solve the attached homework photo."}`].filter(Boolean).join("\n\n");
-  try{
-    const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:contextualQuestion,question:contextualQuestion,subject,level:"Explain clearly for a learner",imageDataUrl:imageForMessage})});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error||"SCANTY AI could not answer. Please try again.");
-    if(!data.reply)throw new Error("The AI returned an empty response. Please try again.");
-    $("#typing-indicator")?.remove();
-    chat.messages.push({role:"assistant",content:data.reply});
-    addMessage("assistant",data.reply);saveChats();
-  }catch(error){
-    $("#typing-indicator")?.remove();
-    const message=error.message||"Something went wrong. Please try again.";
-    chat.messages.push({role:"assistant",content:message});addMessage("assistant",message);saveChats();
-  }finally{busy=false;$("#send-button").disabled=false;input.focus()}
-}
-
-form.addEventListener("submit",e=>{e.preventDefault();sendMessage()});
-input.addEventListener("input",resizeInput);
-input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit()}});
-$("#new-chat").addEventListener("click",newChat);
-document.querySelectorAll("[data-prompt]").forEach(button=>button.addEventListener("click",()=>{input.value=button.dataset.prompt;resizeInput();input.focus()}));
-$("#search-chats").addEventListener("input",e=>renderHistory(e.target.value));
-$("#clear-history").addEventListener("click",()=>{if(!chats.length)return;chats=[];activeChatId=null;saveChats();newChat();toast("Conversation history cleared from this device.")});
-$("#attach-button").addEventListener("click",()=>fileInput.click());
-fileInput.addEventListener("change",()=>{
-  const file=fileInput.files?.[0];if(!file)return;
-  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){toast("Choose a JPG, PNG or WEBP image.");return}
-  if(file.size>5*1024*1024){toast("Image must be smaller than 5 MB.");return}
-  const reader=new FileReader();reader.onload=()=>{attachment=String(reader.result);$("#attachment-image").src=attachment;$("#attachment-preview").hidden=false};reader.onerror=()=>toast("Could not read that image.");reader.readAsDataURL(file);
-});
-$("#remove-attachment").addEventListener("click",clearAttachment);
-$("#theme-toggle").addEventListener("click",()=>setTheme(!document.body.classList.contains("dark")));
-$("#modal-theme-toggle").addEventListener("click",()=>setTheme(!document.body.classList.contains("dark")));
-$("#profile-button").addEventListener("click",()=>$("#settings-modal").hidden=false);
-$("#close-settings").addEventListener("click",()=>$("#settings-modal").hidden=true);
-$("#settings-modal").addEventListener("click",e=>{if(e.target.id==="settings-modal")e.target.hidden=true});
-$("#modal-clear-history").addEventListener("click",()=>{chats=[];saveChats();newChat();$("#settings-modal").hidden=true;toast("History cleared.")});
-$("#upgrade-button").addEventListener("click",()=>toast("Premium plans are coming soon. Billing is not enabled yet."));
-document.querySelectorAll(".nav-item").forEach(button=>button.addEventListener("click",()=>{
-  document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));button.classList.add("active");
-  const prompts={chat:"",study:"Act as my study tutor. Teach me a topic step by step, ask what I already know, and check my understanding.",quiz:"Create a short practice quiz for me. Ask me for the subject and topic if I have not provided them.",flashcards:"Help me create useful study flashcards. Ask me for the topic if I have not provided one.",writing:"Help me plan, improve, or understand a piece of writing. Keep my own voice and explain your edits."};
-  if(button.dataset.tool==="chat"){newChat();return}
-  newChat();input.value=prompts[button.dataset.tool];resizeInput();input.focus();closeSidebar();
-}));
-$("#voice-button").addEventListener("click",()=>{
-  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SpeechRecognition){toast("Voice input is not supported in this browser.");return}
-  if(recognition){recognition.stop();recognition=null;return}
-  recognition=new SpeechRecognition();recognition.lang="en";recognition.interimResults=true;
-  recognition.onresult=e=>{input.value=Array.from(e.results).map(r=>r[0].transcript).join("");resizeInput()};
-  recognition.onerror=()=>toast("Voice input could not start. Check microphone permission.");
-  recognition.onend=()=>{recognition=null};recognition.start();toast("Listening… speak now.");
-});
-$("#open-sidebar").addEventListener("click",()=>{$("#sidebar").classList.add("open");$("#mobile-backdrop").classList.add("show")});
-$("#close-sidebar").addEventListener("click",closeSidebar);
-$("#mobile-backdrop").addEventListener("click",closeSidebar);
-
-setTheme(localStorage.getItem("scanty-ai-theme")==="dark");
-renderHistory();
-fetch("/api/health").then(r=>r.json()).then(data=>{if(!data.aiConfigured){$(".status-pill").innerHTML="<i style='background:#d99b42'></i> Setup needed";toast("AI provider key is not configured on the server.")}}).catch(()=>{$(".status-pill").innerHTML="<i style='background:#d99b42'></i> Server check needed"});
-
-// ==========================================
-// SCANTY AI ACCOUNTS, PREMIUM AND ADMIN
-// ==========================================
-
 let currentAccount = null;
 let authMode = "login";
 
+function loadChats() {
+  try {
+    return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]").slice(0, 40);
+  } catch {
+    return [];
+  }
+}
+
+function saveChats() {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(chats.slice(0, 40)));
+  renderHistory();
+}
+
+function toast(message) {
+  const el = $("#toast");
+  if (!el) return;
+
+  el.textContent = message;
+  el.classList.add("show");
+
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function newId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function currentChat() {
+  return chats.find(chat => chat.id === activeChatId);
+}
+
+function newChat() {
+  activeChatId = null;
+  messagesEl.replaceChildren();
+  welcome.hidden = false;
+  input.value = "";
+  resizeInput();
+  clearAttachment();
+  renderHistory();
+  input.focus();
+  closeSidebar();
+}
+
+function renderHistory(filter = "") {
+  historyEl.replaceChildren();
+
+  const list = chats.filter(chat =>
+    chat.title.toLowerCase().includes(filter.toLowerCase())
+  );
+
+  if (!list.length) {
+    const p = document.createElement("p");
+    p.className = "history-empty";
+    p.textContent = filter
+      ? "No matching conversations."
+      : "Your conversations will appear here.";
+
+    historyEl.append(p);
+    return;
+  }
+
+  list.forEach(chat => {
+    const row = document.createElement("div");
+    row.className = "history-entry";
+
+    const open = document.createElement("button");
+    open.type = "button";
+    open.textContent = chat.title;
+    open.className = chat.id === activeChatId ? "selected" : "";
+    open.addEventListener("click", () => openChat(chat.id));
+
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "history-delete";
+    del.textContent = "×";
+    del.title = "Delete conversation";
+
+    del.addEventListener("click", () => {
+      chats = chats.filter(item => item.id !== chat.id);
+
+      if (activeChatId === chat.id) {
+        newChat();
+      }
+
+      saveChats();
+    });
+
+    row.append(open, del);
+    historyEl.append(row);
+  });
+}
+
+function openChat(id) {
+  const chat = chats.find(item => item.id === id);
+  if (!chat) return;
+
+  activeChatId = id;
+  welcome.hidden = true;
+  messagesEl.replaceChildren();
+
+  chat.messages.forEach(message => {
+    addMessage(
+      message.role,
+      message.content,
+      message.image || "",
+      false
+    );
+  });
+
+  renderHistory();
+  closeSidebar();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function addMessage(role, content, image = "", actions = true) {
+  welcome.hidden = true;
+
+  const article = document.createElement("article");
+  article.className =
+    `message ${role === "assistant" ? "assistant" : "user"}`;
+
+  const avatar = document.createElement("div");
+  avatar.className = "message-avatar";
+  avatar.textContent = role === "assistant" ? "✦" : "S";
+
+  const body = document.createElement("div");
+  body.className = "message-body";
+
+  const label = document.createElement("div");
+  label.className = "message-role";
+  label.textContent = role === "assistant" ? "SCANTY AI" : "You";
+
+  const text = document.createElement("div");
+  text.className = "message-text";
+  text.textContent = content;
+
+  body.append(label);
+
+  if (image) {
+    const img = document.createElement("img");
+    img.className = "message-image";
+    img.src = image;
+    img.alt = "Attached homework image";
+    body.append(img);
+  }
+
+  body.append(text);
+
+  if (role === "assistant" && actions) {
+    const bar = document.createElement("div");
+    bar.className = "message-actions";
+
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.textContent = "Copy";
+
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(content);
+        toast("Copied to clipboard.");
+      } catch {
+        toast("Copy is unavailable in this browser.");
+      }
+    });
+
+    bar.append(copy);
+    body.append(bar);
+  }
+
+  if (role === "user") {
+    article.append(body, avatar);
+  } else {
+    article.append(avatar, body);
+  }
+
+  messagesEl.append(article);
+  article.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  return text;
+}
+
+function ensureChat(firstMessage) {
+  if (currentChat()) return currentChat();
+
+  const chat = {
+    id: newId(),
+    title: firstMessage.slice(0, 48) || "New conversation",
+    createdAt: new Date().toISOString(),
+    messages: []
+  };
+
+  chats.unshift(chat);
+  activeChatId = chat.id;
+
+  return chat;
+}
+
+function resizeInput() {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 180) + "px";
+}
+
+function clearAttachment() {
+  attachment = "";
+  fileInput.value = "";
+  $("#attachment-preview").hidden = true;
+  $("#attachment-image").removeAttribute("src");
+}
+
+function closeSidebar() {
+  $("#sidebar").classList.remove("open");
+  $("#mobile-backdrop").classList.remove("show");
+}
+
+function setTheme(dark) {
+  document.body.classList.toggle("dark", dark);
+  localStorage.setItem("scanty-ai-theme", dark ? "dark" : "light");
+}
+
+function addTyping() {
+  const node = document.createElement("article");
+  node.className = "message assistant";
+  node.id = "typing-indicator";
+
+  node.innerHTML =
+    '<div class="message-avatar">✦</div>' +
+    '<div class="message-body">' +
+    '<div class="message-role">SCANTY AI</div>' +
+    '<div class="typing"><i></i><i></i><i></i></div>' +
+    '</div>';
+
+  messagesEl.append(node);
+  node.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+async function sendMessage(textOverride) {
+  if (busy) return;
+
+  const text = (textOverride ?? input.value).trim();
+
+  if (!text && !attachment) {
+    toast("Write a message or attach a homework photo first.");
+    return;
+  }
+
+  const imageForMessage = attachment;
+  const chat = ensureChat(text || "Homework photo");
+
+  const userMessage = text || "Please solve the attached homework photo.";
+
+  chat.messages.push({
+    role: "user",
+    content: userMessage,
+    image: imageForMessage
+  });
+
+  addMessage("user", userMessage, imageForMessage);
+
+  input.value = "";
+  resizeInput();
+  clearAttachment();
+  saveChats();
+
+  busy = true;
+  $("#send-button").disabled = true;
+  addTyping();
+
+  const subject = $("#subject-select").value;
+
+  const prior = chat.messages
+    .slice(-9, -1)
+    .map(message =>
+      `${message.role === "user" ? "Student" : "Tutor"}: ${message.content}`
+    )
+    .join("\n\n");
+
+  const contextualQuestion = [
+    prior ? `Conversation so far:\n${prior}` : "",
+    `Current message:\n${userMessage}`
+  ].filter(Boolean).join("\n\n");
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: contextualQuestion,
+        question: contextualQuestion,
+        subject,
+        level: "Explain clearly for a learner",
+        imageDataUrl: imageForMessage
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(data.error || "SCANTY AI could not answer. Please try again.");
+    }
+
+    if (!data.reply) {
+      throw new Error("The AI returned an empty response. Please try again.");
+    }
+
+    $("#typing-indicator")?.remove();
+
+    chat.messages.push({
+      role: "assistant",
+      content: data.reply
+    });
+
+    addMessage("assistant", data.reply);
+    saveChats();
+  } catch (error) {
+    $("#typing-indicator")?.remove();
+
+    const message = error.message || "Something went wrong. Please try again.";
+
+    chat.messages.push({
+      role: "assistant",
+      content: message
+    });
+
+    addMessage("assistant", message);
+    saveChats();
+  } finally {
+    busy = false;
+    $("#send-button").disabled = false;
+    input.focus();
+  }
+}
+
+// CHAT EVENTS
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  sendMessage();
+});
+
+input.addEventListener("input", resizeInput);
+
+input.addEventListener("keydown", event => {
+  if (
+    event.key === "Enter" &&
+    !event.shiftKey &&
+    !event.isComposing
+  ) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
+
+$("#new-chat").addEventListener("click", newChat);
+
+document.querySelectorAll("[data-prompt]").forEach(button => {
+  button.addEventListener("click", () => {
+    input.value = button.dataset.prompt;
+    resizeInput();
+    input.focus();
+  });
+});
+
+$("#search-chats").addEventListener("input", event => {
+  renderHistory(event.target.value);
+});
+
+$("#clear-history").addEventListener("click", () => {
+  if (!chats.length) return;
+
+  chats = [];
+  activeChatId = null;
+  saveChats();
+  newChat();
+  toast("Conversation history cleared from this device.");
+});
+
+$("#attach-button").addEventListener("click", () => fileInput.click());
+
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files?.[0];
+  if (!file) return;
+
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    toast("Choose a JPG, PNG or WEBP image.");
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    toast("Image must be smaller than 5 MB.");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    attachment = String(reader.result);
+    $("#attachment-image").src = attachment;
+    $("#attachment-preview").hidden = false;
+  };
+
+  reader.onerror = () => toast("Could not read that image.");
+  reader.readAsDataURL(file);
+});
+
+$("#remove-attachment").addEventListener("click", clearAttachment);
+
+$("#theme-toggle").addEventListener("click", () => {
+  setTheme(!document.body.classList.contains("dark"));
+});
+
+$("#modal-theme-toggle").addEventListener("click", () => {
+  setTheme(!document.body.classList.contains("dark"));
+});
+
+$("#profile-button").addEventListener("click", () => {
+  $("#settings-modal").hidden = false;
+});
+
+$("#close-settings").addEventListener("click", () => {
+  $("#settings-modal").hidden = true;
+});
+
+$("#settings-modal").addEventListener("click", event => {
+  if (event.target.id === "settings-modal") {
+    event.target.hidden = true;
+  }
+});
+
+$("#modal-clear-history").addEventListener("click", () => {
+  chats = [];
+  saveChats();
+  newChat();
+  $("#settings-modal").hidden = true;
+  toast("History cleared.");
+});
+
+document.querySelectorAll(".nav-item").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".nav-item").forEach(item => {
+      item.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    const prompts = {
+      chat: "",
+      study: "Act as my study tutor. Teach me a topic step by step, ask what I already know, and check my understanding.",
+      quiz: "Create a short practice quiz for me. Ask me for the subject and topic if I have not provided them.",
+      flashcards: "Help me create useful study flashcards. Ask me for the topic if I have not provided one.",
+      writing: "Help me plan, improve, or understand a piece of writing. Keep my own voice and explain your edits."
+    };
+
+    if (button.dataset.tool === "chat") {
+      newChat();
+      return;
+    }
+
+    newChat();
+    input.value = prompts[button.dataset.tool] || "";
+    resizeInput();
+    input.focus();
+    closeSidebar();
+  });
+});
+
+$("#voice-button").addEventListener("click", () => {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    toast("Voice input is not supported in this browser.");
+    return;
+  }
+
+  if (recognition) {
+    recognition.stop();
+    recognition = null;
+    return;
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.lang = "en";
+  recognition.interimResults = true;
+
+  recognition.onresult = event => {
+    input.value = Array.from(event.results)
+      .map(result => result[0].transcript)
+      .join("");
+
+    resizeInput();
+  };
+
+  recognition.onerror = () => {
+    toast("Voice input could not start. Check microphone permission.");
+  };
+
+  recognition.onend = () => {
+    recognition = null;
+  };
+
+  recognition.start();
+  toast("Listening… speak now.");
+});
+
+$("#open-sidebar").addEventListener("click", () => {
+  $("#sidebar").classList.add("open");
+  $("#mobile-backdrop").classList.add("show");
+});
+
+$("#close-sidebar").addEventListener("click", closeSidebar);
+$("#mobile-backdrop").addEventListener("click", closeSidebar);
+
+// INITIAL DISPLAY
+
+setTheme(localStorage.getItem("scanty-ai-theme") === "dark");
+renderHistory();
+
+fetch("/api/health")
+  .then(response => response.json())
+  .then(data => {
+    if (!data.aiConfigured) {
+      $(".status-pill").innerHTML =
+        '<i style="background:#d99b42"></i> Setup needed';
+
+      toast("AI provider key is not configured on the server.");
+    }
+  })
+  .catch(() => {
+    $(".status-pill").innerHTML =
+      '<i style="background:#d99b42"></i> Server check needed';
+  });
+
+// ==========================================
+// ACCOUNT, LOGIN, PREMIUM AND ADMIN
+// ==========================================
+
 function showModal(id) {
   document.querySelectorAll(".modal-backdrop").forEach(modal => {
-    if (modal.id !== "settings-modal") modal.hidden = true;
+    if (modal.id !== "settings-modal") {
+      modal.hidden = true;
+    }
   });
+
   const modal = document.getElementById(id);
-  if (modal) modal.hidden = false;
+
+  if (modal) {
+    modal.hidden = false;
+  }
 }
 
 function closeModal(id) {
   const modal = document.getElementById(id);
-  if (modal) modal.hidden = true;
+
+  if (modal) {
+    modal.hidden = true;
+  }
 }
 
 async function apiRequest(url, options = {}) {
@@ -174,35 +605,40 @@ function updateAccountButton() {
     ? (currentAccount.name || "My account").split(" ")[0]
     : "Sign in";
 
-  if (currentAccount) {
-    $("#account-name").textContent = currentAccount.name;
-    $("#account-email").textContent = currentAccount.email;
+  if (!currentAccount) return;
 
-    $("#account-plan").textContent =
-      currentAccount.role === "admin"
-        ? "Administrator"
-        : currentAccount.premiumActive
-          ? "Premium member"
-          : "Free plan";
+  $("#account-name").textContent = currentAccount.name || "";
+  $("#account-email").textContent = currentAccount.email || "";
 
-    $("#admin-dashboard-button").hidden =
-      currentAccount.role !== "admin";
+  $("#account-plan").textContent =
+    currentAccount.role === "admin"
+      ? "Administrator"
+      : currentAccount.premiumActive
+        ? "Premium member"
+        : "Free plan";
 
-    $("#account-premium-button").textContent =
-      currentAccount.premiumActive
-        ? "View Premium payment history"
-        : "Upgrade to Premium";
-  }
+  $("#admin-dashboard-button").hidden =
+    currentAccount.role !== "admin";
+
+  $("#account-premium-button").textContent =
+    currentAccount.premiumActive
+      ? "View Premium status"
+      : "Upgrade to Premium";
 }
 
 async function refreshAccount() {
   try {
     const data = await apiRequest("/api/auth/me");
+
     currentAccount = data.user;
     updateAccountButton();
+
+    return currentAccount;
   } catch {
     currentAccount = null;
     updateAccountButton();
+
+    return null;
   }
 }
 
@@ -216,10 +652,8 @@ function setAuthMode(mode) {
 
   $("#auth-name").hidden = !registering;
   $("#auth-name-label").hidden = !registering;
-
   $("#auth-name").required = registering;
 
-  $("#auth-title");
   $("#account-title").textContent =
     registering ? "Create your account" : "Welcome back";
 
@@ -229,28 +663,43 @@ function setAuthMode(mode) {
   $("#auth-password").autocomplete =
     registering ? "new-password" : "current-password";
 
+  $("#auth-password").minLength = 8;
+  $("#auth-password").placeholder = "At least 8 characters";
+
   $("#auth-note").textContent = registering
     ? "Create an account to save your learning progress and request Premium."
     : "Sign in to access your SCANTY AI account.";
 }
 
-$("#account-button").addEventListener("click", async () => {
-  await refreshAccount();
+// ONE-TAP ACCOUNT BUTTON
 
-  if (currentAccount) {
-    $("#auth-panel").hidden = true;
-    $("#account-panel").hidden = false;
-  } else {
-    $("#auth-panel").hidden = false;
-    $("#account-panel").hidden = true;
-    setAuthMode("login");
-  }
-
+$("#account-button").addEventListener("click", () => {
+  // Open immediately without waiting for the server.
   showModal("account-modal");
+
+  $("#auth-panel").hidden = false;
+  $("#account-panel").hidden = true;
+
+  setAuthMode("login");
+
+  // Check for an existing login in the background.
+  refreshAccount().then(user => {
+    if (user) {
+      $("#auth-panel").hidden = true;
+      $("#account-panel").hidden = false;
+    }
+  });
 });
 
-$("#login-tab").addEventListener("click", () => setAuthMode("login"));
-$("#register-tab").addEventListener("click", () => setAuthMode("register"));
+$("#login-tab").addEventListener("click", () => {
+  setAuthMode("login");
+});
+
+$("#register-tab").addEventListener("click", () => {
+  setAuthMode("register");
+});
+
+// SIGN IN AND REGISTRATION
 
 $("#auth-form").addEventListener("submit", async event => {
   event.preventDefault();
@@ -263,6 +712,10 @@ $("#auth-form").addEventListener("submit", async event => {
       email: $("#auth-email").value.trim(),
       password: $("#auth-password").value
     };
+
+    if (payload.password.length < 8) {
+      throw new Error("Password must be at least 8 characters.");
+    }
 
     if (authMode === "register") {
       payload.name = $("#auth-name").value.trim();
@@ -284,9 +737,12 @@ $("#auth-form").addEventListener("submit", async event => {
     $("#account-panel").hidden = false;
 
     $("#auth-form").reset();
-    toast(authMode === "register"
-      ? "Your account has been created."
-      : "Welcome back.");
+
+    toast(
+      authMode === "register"
+        ? "Your account has been created."
+        : "Welcome back."
+    );
   } catch (error) {
     toast(error.message);
   } finally {
@@ -294,11 +750,20 @@ $("#auth-form").addEventListener("submit", async event => {
   }
 });
 
+// SIGN OUT
+
 $("#logout-button").addEventListener("click", async () => {
   try {
-    await apiRequest("/api/auth/logout", { method: "POST" });
+    await apiRequest("/api/auth/logout", {
+      method: "POST"
+    });
+
     currentAccount = null;
     updateAccountButton();
+
+    $("#auth-panel").hidden = false;
+    $("#account-panel").hidden = true;
+
     closeModal("account-modal");
     toast("You have signed out.");
   } catch (error) {
@@ -306,47 +771,70 @@ $("#logout-button").addEventListener("click", async () => {
   }
 });
 
-async function openPremium() {
-  await refreshAccount();
+// PREMIUM PLAN
 
-  if (!currentAccount) {
+async function openPremium() {
+  // Show Premium immediately.
+  showModal("premium-modal");
+  $("#payment-status").hidden = true;
+
+  const user = await refreshAccount();
+
+  if (!user) {
+    closeModal("premium-modal");
     showModal("account-modal");
+
     $("#auth-panel").hidden = false;
     $("#account-panel").hidden = true;
+
     setAuthMode("login");
-    toast("Sign in before requesting Premium.");
+    toast("Please sign in before requesting Premium.");
     return;
   }
 
-  if (currentAccount.role === "admin") {
-    toast("Administrator accounts do not need a Premium subscription.");
+  if (user.role === "admin") {
+    closeModal("premium-modal");
+    toast("Administrator accounts do not need Premium.");
     return;
   }
-
-  showModal("premium-modal");
 
   try {
     const data = await apiRequest("/api/premium/info");
-    document.querySelector(".premium-price strong").textContent =
+
+    $(".premium-price strong").textContent =
       `GH₵${data.price}`;
 
-    $("#payment-status").hidden = true;
+    $(".payment-instructions").innerHTML = `
+      <p><strong>Manual MoMo payment</strong></p>
+      <div><span>Mobile Money number</span><strong>${data.momoNumber}</strong></div>
+      <div><span>Account name</span><strong>${data.accountName}</strong></div>
+      <p class="modal-note">
+        Send GH₵${data.price} to this account.
+        Submit your transaction details below.
+        Premium activates only after administrator approval.
+      </p>
+    `;
   } catch (error) {
     toast(error.message);
   }
 }
 
 $("#upgrade-button").addEventListener("click", openPremium);
+
 $("#account-premium-button").addEventListener("click", () => {
   closeModal("account-modal");
   openPremium();
 });
 
+// SUBMIT PREMIUM PAYMENT
+
 $("#payment-form").addEventListener("submit", async event => {
   event.preventDefault();
 
-  const button = event.submitter;
-  if (button) button.disabled = true;
+  const button = event.submitter ||
+    $("#payment-form").querySelector('[type="submit"]');
+
+  button.disabled = true;
 
   try {
     const data = await apiRequest("/api/premium/request", {
@@ -360,16 +848,32 @@ $("#payment-form").addEventListener("submit", async event => {
 
     $("#payment-status").hidden = false;
     $("#payment-status").textContent =
-      data.message + " Your request is now pending review.";
+      data.message || "Your payment request has been submitted.";
 
     $("#payment-form").reset();
-    toast("Payment request submitted.");
+
+    toast("Payment submitted for verification.");
   } catch (error) {
     toast(error.message);
   } finally {
-    if (button) button.disabled = false;
+    button.disabled = false;
   }
 });
+
+// PAYMENT HISTORY
+
+async function loadMyPayments() {
+  try {
+    const data = await apiRequest("/api/premium/my-payments");
+
+    return data.payments || [];
+  } catch (error) {
+    toast(error.message);
+    return [];
+  }
+}
+
+// ADMIN PAYMENT DASHBOARD
 
 async function loadAdminPayments() {
   const container = $("#admin-payment-list");
@@ -378,7 +882,7 @@ async function loadAdminPayments() {
   try {
     const data = await apiRequest("/api/admin/payments");
 
-    if (!data.payments.length) {
+    if (!data.payments || !data.payments.length) {
       container.textContent = "No payment requests yet.";
       return;
     }
@@ -399,10 +903,12 @@ async function loadAdminPayments() {
         `Sender: ${payment.senderName} (${payment.senderNumber})`;
 
       const reference = document.createElement("p");
-      reference.textContent = `Reference: ${payment.reference}`;
+      reference.textContent =
+        `Reference: ${payment.reference}`;
 
       const date = document.createElement("small");
-      date.textContent = new Date(payment.createdAt).toLocaleString();
+      date.textContent =
+        new Date(payment.createdAt).toLocaleString();
 
       card.append(title, details, sender, reference, date);
 
@@ -411,20 +917,22 @@ async function loadAdminPayments() {
         actions.className = "admin-payment-actions";
 
         const approve = document.createElement("button");
+        approve.type = "button";
         approve.className = "modal-primary";
         approve.textContent = "Approve";
 
         const reject = document.createElement("button");
+        reject.type = "button";
         reject.className = "setting-action danger";
         reject.textContent = "Reject";
 
-        approve.addEventListener("click", () =>
-          reviewPayment(payment.id, "approve")
-        );
+        approve.addEventListener("click", () => {
+          reviewPayment(payment.id, "approve");
+        });
 
-        reject.addEventListener("click", () =>
-          reviewPayment(payment.id, "reject")
-        );
+        reject.addEventListener("click", () => {
+          reviewPayment(payment.id, "reject");
+        });
 
         actions.append(approve, reject);
         card.append(actions);
@@ -437,10 +945,12 @@ async function loadAdminPayments() {
   }
 }
 
+// APPROVE OR REJECT PAYMENTS
+
 async function reviewPayment(id, decision) {
   const confirmation = decision === "approve"
-    ? "Confirm that you have verified this MoMo payment before approving it?"
-    : "Are you sure you want to reject this payment request?";
+    ? "Have you verified that this MoMo payment was received?"
+    : "Are you sure you want to reject this payment?";
 
   if (!window.confirm(confirmation)) return;
 
@@ -454,6 +964,7 @@ async function reviewPayment(id, decision) {
     );
 
     toast(data.message);
+
     await loadAdminPayments();
     await refreshAccount();
   } catch (error) {
@@ -461,51 +972,19 @@ async function reviewPayment(id, decision) {
   }
 }
 
+// OPEN ADMIN DASHBOARD
+
 $("#admin-dashboard-button").addEventListener("click", async () => {
   closeModal("account-modal");
   showModal("admin-modal");
+
   await loadAdminPayments();
 });
 
 $("#refresh-payments").addEventListener("click", loadAdminPayments);
 
-// One-time administrator setup
-const bootstrapLink = document.createElement("button");
-bootstrapLink.type = "button";
-bootstrapLink.className = "setting-action";
-bootstrapLink.textContent = "Initial administrator setup";
-bootstrapLink.addEventListener("click", () => showModal("bootstrap-modal"));
-$("#auth-panel").append(bootstrapLink);
+// CLOSE MODALS
 
-$("#bootstrap-form").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const button = event.submitter;
-  if (button) button.disabled = true;
-
-  try {
-    const data = await apiRequest("/api/admin/bootstrap", {
-      method: "POST",
-      body: JSON.stringify({
-        email: $("#bootstrap-email").value.trim(),
-        password: $("#bootstrap-password").value,
-        bootstrapSecret: $("#bootstrap-secret").value
-      })
-    });
-
-    currentAccount = data.user;
-    updateAccountButton();
-    closeModal("bootstrap-modal");
-    closeModal("account-modal");
-    toast("Administrator account created successfully.");
-  } catch (error) {
-    toast(error.message);
-  } finally {
-    if (button) button.disabled = false;
-  }
-});
-
-// Close account, payment, admin and setup modals
 document.querySelectorAll("[data-close-modal]").forEach(button => {
   button.addEventListener("click", () => {
     closeModal(button.dataset.closeModal);
@@ -513,11 +992,15 @@ document.querySelectorAll("[data-close-modal]").forEach(button => {
 });
 
 document.querySelectorAll(
-  "#account-modal, #premium-modal, #admin-modal, #bootstrap-modal"
+  "#account-modal, #premium-modal, #admin-modal"
 ).forEach(modal => {
   modal.addEventListener("click", event => {
-    if (event.target === modal) modal.hidden = true;
+    if (event.target === modal) {
+      modal.hidden = true;
+    }
   });
 });
+
+// INITIAL ACCOUNT CHECK
 
 refreshAccount();
