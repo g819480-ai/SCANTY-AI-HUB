@@ -2,7 +2,6 @@
 import express from "express";
 import dotenv from "dotenv";
 import path from "node:path";
-import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { MongoClient, ObjectId } from "mongodb";
 import bcrypt from "bcryptjs";
@@ -21,6 +20,7 @@ const MODEL = process.env.OPENROUTER_MODEL || "openrouter/free";
 const PREMIUM_PRICE = 100;
 const PREMIUM_DAYS = 30;
 const ADMIN_EMAIL = "scantyads@gmail.com";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const MOMO_NUMBER = "0538573022";
 const MOMO_NAME = "Queenstar Ofori";
 
@@ -67,14 +67,6 @@ function safeUser(user) {
   };
 }
 
-function constantTimeEqual(a, b) {
-  const left = Buffer.from(String(a || ""));
-  const right = Buffer.from(String(b || ""));
-
-  if (left.length !== right.length) return false;
-  return crypto.timingSafeEqual(left, right);
-}
-
 async function connectDatabase() {
   if (!process.env.MONGODB_URI) {
     throw new Error("MONGODB_URI is missing.");
@@ -102,9 +94,45 @@ async function connectDatabase() {
   console.log(`MongoDB connected: ${DB_NAME}`);
 }
 
+// Automatically prepare the administrator account.
+// Only the allowlisted administrator email receives admin privileges.
+async function ensureAdminAccount() {
+  if (ADMIN_PASSWORD.length < 8 || ADMIN_PASSWORD.length > 100) {
+    throw new Error(
+      "Set ADMIN_PASSWORD in hosting environment. It must be between 8 and 100 characters."
+    );
+  }
+
+  const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 12);
+
+  await db.collection("users").updateOne(
+    { email: ADMIN_EMAIL },
+    {
+      $set: {
+        name: "SCANTY AI Admin",
+        email: ADMIN_EMAIL,
+        passwordHash,
+        role: "admin",
+        updatedAt: new Date()
+      },
+      $setOnInsert: {
+        premiumUntil: null,
+        createdAt: new Date()
+      }
+    },
+    { upsert: true }
+  );
+
+  console.log("Administrator account is ready for normal sign-in.");
+}
+
 function requireDatabase(req, res, next) {
   if (!mongoReady || !db) {
-    return jsonError(res, 503, "The account database is temporarily unavailable.");
+    return jsonError(
+      res,
+      503,
+      "The account database is temporarily unavailable."
+    );
   }
   next();
 }
@@ -129,7 +157,11 @@ async function loadUser(req, res, next) {
 
     if (!req.user) {
       req.session.destroy(() => {});
-      return jsonError(res, 401, "Your session has expired. Please sign in again.");
+      return jsonError(
+        res,
+        401,
+        "Your session has expired. Please sign in again."
+      );
     }
 
     next();
@@ -150,7 +182,9 @@ const authLimiter = rateLimit({
   limit: 12,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  message: { error: "Too many attempts. Please wait and try again." }
+  message: {
+    error: "Too many attempts. Please wait and try again."
+  }
 });
 
 const paymentLimiter = rateLimit({
@@ -158,7 +192,9 @@ const paymentLimiter = rateLimit({
   limit: 5,
   standardHeaders: "draft-8",
   legacyHeaders: false,
-  message: { error: "Too many payment submissions. Please try again later." }
+  message: {
+    error: "Too many payment submissions. Please try again later."
+  }
 });
 
 function validateImage(dataUrl) {
@@ -291,8 +327,7 @@ async function solveWithOpenRouter({
   return reply;
 }
 
-// Session cookies are HttpOnly and secure in production.
-// MongoDB stores sessions so they survive server restarts.
+// Secure sessions stored in MongoDB.
 app.use(
   session({
     name: "scanty_ai_session",
@@ -324,6 +359,7 @@ app.use("/api", (req, res, next) => {
   }
 
   const origin = req.get("origin");
+
   if (origin) {
     try {
       if (new URL(origin).host !== req.get("host")) {
@@ -336,9 +372,8 @@ app.use("/api", (req, res, next) => {
 
   next();
 });
-app.use("/api", requireDatabase, loadUser);
 
-// Health check
+// Health check works even when MongoDB is disconnected.
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
@@ -350,6 +385,8 @@ app.get("/api/health", (_req, res) => {
     model: MODEL
   });
 });
+
+app.use("/api", requireDatabase, loadUser);
 
 // Current account
 app.get("/api/auth/me", (req, res) => {
@@ -371,16 +408,35 @@ app.post("/api/auth/register", authLimiter, async (req, res) => {
       return jsonError(res, 400, "Enter a valid email address.");
     }
 
-    if (password.length < 10 || password.length > 100) {
-      return jsonError(res, 400, "Password must be between 10 and 100 characters.");
+    if (password.length < 8 || password.length > 100) {
+      return jsonError(
+        res,
+        400,
+        "Password must be between 8 and 100 characters."
+      );
+    }
+
+    // Never allow public registration to create the administrator account.
+    if (email === ADMIN_EMAIL) {
+      return jsonError(
+        res,
+        403,
+        "This email is reserved for the administrator."
+      );
     }
 
     const existing = await db.collection("users").findOne({ email });
+
     if (existing) {
-      return jsonError(res, 409, "An account with this email already exists.");
+      return jsonError(
+        res,
+        409,
+        "An account with this email already exists."
+      );
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
+
     const user = {
       name,
       email,
@@ -404,14 +460,19 @@ app.post("/api/auth/register", authLimiter, async (req, res) => {
     });
   } catch (error) {
     if (error?.code === 11000) {
-      return jsonError(res, 409, "An account with this email already exists.");
+      return jsonError(
+        res,
+        409,
+        "An account with this email already exists."
+      );
     }
+
     console.error("Registration error:", error);
     jsonError(res, 500, "Could not create your account.");
   }
 });
 
-// Login
+// Normal sign-in for students and administrator.
 app.post("/api/auth/login", authLimiter, async (req, res) => {
   try {
     const email = normalizeEmail(req.body?.email);
@@ -439,7 +500,9 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
 // Logout
 app.post("/api/auth/logout", requireAuth, (req, res) => {
   req.session.destroy(error => {
-    if (error) return jsonError(res, 500, "Could not sign out.");
+    if (error) {
+      return jsonError(res, 500, "Could not sign out.");
+    }
 
     res.clearCookie("scanty_ai_session", {
       httpOnly: true,
@@ -451,76 +514,6 @@ app.post("/api/auth/logout", requireAuth, (req, res) => {
   });
 });
 
-// One-time admin bootstrap.
-// Requires the allowlisted email and ADMIN_BOOTSTRAP_SECRET.
-// It only works while no admin account exists.
-app.post("/api/admin/bootstrap", authLimiter, async (req, res) => {
-  try {
-    const configuredSecret = process.env.ADMIN_BOOTSTRAP_SECRET;
-    const suppliedSecret = String(req.body?.bootstrapSecret || "");
-    const email = normalizeEmail(req.body?.email);
-    const password = String(req.body?.password || "");
-    const name = String(req.body?.name || "SCANTY AI Admin").trim().slice(0, 70);
-
-    if (!configuredSecret || configuredSecret.length < 32) {
-      return jsonError(res, 503, "Admin setup is not configured on the server.");
-    }
-
-    if (!constantTimeEqual(suppliedSecret, configuredSecret)) {
-      return jsonError(res, 403, "Invalid administrator setup secret.");
-    }
-
-    if (email !== ADMIN_EMAIL) {
-      return jsonError(res, 403, "This email is not authorised for administrator setup.");
-    }
-
-    if (password.length < 12 || password.length > 100) {
-      return jsonError(res, 400, "Admin password must be at least 12 characters.");
-    }
-
-    const admins = await db.collection("users").countDocuments({ role: "admin" });
-    if (admins > 0) {
-      return jsonError(res, 409, "Administrator setup has already been completed.");
-    }
-
-    const passwordHash = await bcrypt.hash(password, 12);
-    const result = await db.collection("users").updateOne(
-      { email: ADMIN_EMAIL, role: { $ne: "admin" } },
-      {
-        $set: {
-          name,
-          email: ADMIN_EMAIL,
-          passwordHash,
-          role: "admin",
-          updatedAt: new Date()
-        },
-        $setOnInsert: {
-          createdAt: new Date(),
-          premiumUntil: null
-        }
-      },
-      { upsert: true }
-    );
-
-    const user = await db.collection("users").findOne({ email: ADMIN_EMAIL });
-
-    await new Promise((resolve, reject) => {
-      req.session.regenerate(err => err ? reject(err) : resolve());
-    });
-
-    req.session.userId = String(user._id);
-
-    res.status(201).json({
-      ok: true,
-      message: "Administrator account created.",
-      user: safeUser(user)
-    });
-  } catch (error) {
-    console.error("Admin bootstrap error:", error);
-    jsonError(res, 500, "Could not complete administrator setup.");
-  }
-});
-
 // Premium plan information
 app.get("/api/premium/info", (_req, res) => {
   res.json({
@@ -530,11 +523,12 @@ app.get("/api/premium/info", (_req, res) => {
     paymentMethod: "MTN Mobile Money",
     momoNumber: MOMO_NUMBER,
     accountName: MOMO_NAME,
-    instructions: "Make the payment, then submit your transaction reference for manual verification."
+    instructions:
+      "Make the payment, then submit your transaction reference for manual verification."
   });
 });
 
-// Student submits payment for manual review
+// Student submits payment for manual review.
 app.post("/api/premium/request", requireAuth, paymentLimiter, async (req, res) => {
   try {
     const reference = String(req.body?.reference || "").trim();
@@ -555,7 +549,11 @@ app.post("/api/premium/request", requireAuth, paymentLimiter, async (req, res) =
     });
 
     if (pending) {
-      return jsonError(res, 409, "You already have a payment waiting for review.");
+      return jsonError(
+        res,
+        409,
+        "You already have a payment waiting for review."
+      );
     }
 
     const payment = {
@@ -582,7 +580,8 @@ app.post("/api/premium/request", requireAuth, paymentLimiter, async (req, res) =
 
     res.status(201).json({
       ok: true,
-      message: "Payment request submitted. Premium will only activate after admin approval.",
+      message:
+        "Payment request submitted. Premium will only activate after admin approval.",
       payment: {
         id: String(result.insertedId),
         status: "pending",
@@ -618,7 +617,7 @@ app.get("/api/premium/my-payments", requireAuth, async (req, res) => {
   });
 });
 
-// Admin: list payment requests
+// Admin: list payment requests.
 app.get("/api/admin/payments", requireAuth, requireAdmin, async (_req, res) => {
   const payments = await db.collection("payments")
     .find({})
@@ -646,96 +645,117 @@ app.get("/api/admin/payments", requireAuth, requireAdmin, async (_req, res) => {
 });
 
 // Admin: approve or reject a payment.
-// Approval activates 30 days from approval time.
-app.post("/api/admin/payments/:id/review", requireAuth, requireAdmin, async (req, res) => {
-  try {
-    if (!ObjectId.isValid(req.params.id)) {
-      return jsonError(res, 400, "Invalid payment request.");
-    }
-
-    const decision = String(req.body?.decision || "");
-    const note = String(req.body?.note || "").trim().slice(0, 300);
-
-    if (!["approve", "reject"].includes(decision)) {
-      return jsonError(res, 400, "Choose approve or reject.");
-    }
-
-    const paymentId = new ObjectId(req.params.id);
-    const payment = await db.collection("payments").findOne({
-      _id: paymentId,
-      status: "pending"
-    });
-
-    if (!payment) {
-      return jsonError(res, 404, "Pending payment request not found.");
-    }
-
-    const now = new Date();
-    const end = new Date(now.getTime() + PREMIUM_DAYS * 24 * 60 * 60 * 1000);
-    const newStatus = decision === "approve" ? "approved" : "rejected";
-
-    const update = await db.collection("payments").updateOne(
-      { _id: paymentId, status: "pending" },
-      {
-        $set: {
-          status: newStatus,
-          reviewedAt: now,
-          reviewedBy: req.user.email,
-          reviewNote: note,
-          subscriptionStart: decision === "approve" ? now : null,
-          subscriptionEnd: decision === "approve" ? end : null
-        }
+// Approval activates Premium for 30 days from approval time.
+app.post(
+  "/api/admin/payments/:id/review",
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      if (!ObjectId.isValid(req.params.id)) {
+        return jsonError(res, 400, "Invalid payment request.");
       }
-    );
 
-    if (!update.modifiedCount) {
-      return jsonError(res, 409, "This payment has already been reviewed.");
-    }
+      const decision = String(req.body?.decision || "");
+      const note = String(req.body?.note || "").trim().slice(0, 300);
 
-    if (decision === "approve") {
-      await db.collection("users").updateOne(
-        { _id: payment.userId },
+      if (!["approve", "reject"].includes(decision)) {
+        return jsonError(res, 400, "Choose approve or reject.");
+      }
+
+      const paymentId = new ObjectId(req.params.id);
+      const payment = await db.collection("payments").findOne({
+        _id: paymentId,
+        status: "pending"
+      });
+
+      if (!payment) {
+        return jsonError(
+          res,
+          404,
+          "Pending payment request not found."
+        );
+      }
+
+      const now = new Date();
+      const end = new Date(
+        now.getTime() + PREMIUM_DAYS * 24 * 60 * 60 * 1000
+      );
+
+      const newStatus = decision === "approve" ? "approved" : "rejected";
+
+      const update = await db.collection("payments").updateOne(
+        { _id: paymentId, status: "pending" },
         {
           $set: {
-            premiumUntil: end,
-            updatedAt: now
+            status: newStatus,
+            reviewedAt: now,
+            reviewedBy: req.user.email,
+            reviewNote: note,
+            subscriptionStart: decision === "approve" ? now : null,
+            subscriptionEnd: decision === "approve" ? end : null
           }
         }
       );
+
+      if (!update.modifiedCount) {
+        return jsonError(
+          res,
+          409,
+          "This payment has already been reviewed."
+        );
+      }
+
+      if (decision === "approve") {
+        await db.collection("users").updateOne(
+          { _id: payment.userId },
+          {
+            $set: {
+              premiumUntil: end,
+              updatedAt: now
+            }
+          }
+        );
+      }
+
+      res.json({
+        ok: true,
+        message: decision === "approve"
+          ? "Payment approved. Premium activated for 30 days."
+          : "Payment rejected.",
+        subscriptionEnd: decision === "approve" ? end : null
+      });
+    } catch (error) {
+      console.error("Payment review error:", error);
+      jsonError(res, 500, "Could not review this payment.");
+    }
+  }
+);
+
+// Admin: revoke Premium access.
+app.post(
+  "/api/admin/users/:id/revoke-premium",
+  requireAuth,
+  requireAdmin,
+  async (req, res) => {
+    if (!ObjectId.isValid(req.params.id)) {
+      return jsonError(res, 400, "Invalid user.");
     }
 
-    res.json({
-      ok: true,
-      message: decision === "approve"
-        ? "Payment approved. Premium activated for 30 days."
-        : "Payment rejected.",
-      subscriptionEnd: decision === "approve" ? end : null
-    });
-  } catch (error) {
-    console.error("Payment review error:", error);
-    jsonError(res, 500, "Could not review this payment.");
+    const result = await db.collection("users").updateOne(
+      { _id: new ObjectId(req.params.id), role: "student" },
+      { $set: { premiumUntil: null, updatedAt: new Date() } }
+    );
+
+    if (!result.modifiedCount) {
+      return jsonError(res, 404, "Student account not found.");
+    }
+
+    res.json({ ok: true, message: "Premium access revoked." });
   }
-});
+);
 
-// Admin: revoke Premium access
-app.post("/api/admin/users/:id/revoke-premium", requireAuth, requireAdmin, async (req, res) => {
-  if (!ObjectId.isValid(req.params.id)) {
-    return jsonError(res, 400, "Invalid user.");
-  }
-
-  const result = await db.collection("users").updateOne(
-    { _id: new ObjectId(req.params.id), role: "student" },
-    { $set: { premiumUntil: null, updatedAt: new Date() } }
-  );
-
-  if (!result.modifiedCount) {
-    return jsonError(res, 404, "Student account not found.");
-  }
-
-  res.json({ ok: true, message: "Premium access revoked." });
-});
-
-// Keep the existing AI endpoints working
+// AI homework solver.
 app.post(["/api/solve", "/api/chat"], async (req, res) => {
   const question =
     typeof req.body?.question === "string"
@@ -745,14 +765,22 @@ app.post(["/api/solve", "/api/chat"], async (req, res) => {
         : "";
 
   if (question.length > 12000) {
-    return jsonError(res, 400, "Your question is too long. Keep it under 12,000 characters.");
+    return jsonError(
+      res,
+      400,
+      "Your question is too long. Keep it under 12,000 characters."
+    );
   }
 
   try {
     const imageDataUrl = validateImage(req.body?.imageDataUrl);
 
     if (!question && !imageDataUrl) {
-      return jsonError(res, 400, "Type a question or upload a homework photo.");
+      return jsonError(
+        res,
+        400,
+        "Type a question or upload a homework photo."
+      );
     }
 
     const reply = await solveWithOpenRouter({
@@ -764,7 +792,11 @@ app.post(["/api/solve", "/api/chat"], async (req, res) => {
 
     res.json({ reply });
   } catch (error) {
-    jsonError(res, error.status || 400, error.message || "Unable to solve the question.");
+    jsonError(
+      res,
+      error.status || 400,
+      error.message || "Unable to solve the question."
+    );
   }
 });
 
@@ -774,10 +806,13 @@ app.get("*splat", (_req, res) => {
 
 async function start() {
   if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
-    throw new Error("SESSION_SECRET must be set to a random value of at least 32 characters.");
+    throw new Error(
+      "SESSION_SECRET must be set to a random value of at least 32 characters."
+    );
   }
 
   await connectDatabase();
+  await ensureAdminAccount();
 
   app.listen(PORT, () => {
     console.log(`SCANTY AI running on port ${PORT}`);
