@@ -621,24 +621,25 @@ select:focus-visible {
 }
 
 .suggestion-grid {
+  width: 100%;
   max-width: 700px;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 13px;
-  margin: 26px auto 0;
+  gap: 14px;
+  margin: 28px auto 0;
   text-align: left;
 }
 
 .suggestion-card {
   position: relative;
-  min-height: 118px;
-  padding: 17px 43px 15px 17px;
+  min-height: 126px;
+  padding: 17px 43px 16px 17px;
   overflow: hidden;
   border: 1px solid #e5e5e9;
   border-radius: 16px;
   background: linear-gradient(145deg, #fff, #fbfbfc);
   text-align: left;
-  transition: transform .22s, border-color .22s, box-shadow .22s;
+  transition: transform .22s, border-color .22s, box-shadow .22s, background .22s;
   animation: cardIn .6s ease both;
 }
 
@@ -666,6 +667,17 @@ select:focus-visible {
   box-shadow: 0 12px 30px #10a37f20;
 }
 
+.suggestion-card:focus-visible {
+  outline: 3px solid #10a37f55;
+  outline-offset: 3px;
+  border-color: #8bcdb2;
+}
+
+.suggestion-card:active {
+  transform: translateY(-1px) scale(.99);
+  box-shadow: 0 5px 14px #10a37f18;
+}
+
 .suggestion-card:nth-child(2) {
   animation-delay: .08s;
 }
@@ -679,13 +691,17 @@ select:focus-visible {
 }
 
 .suggestion-icon {
-  width: 35px;
-  height: 35px;
+  width: 38px;
+  height: 38px;
   display: grid;
   place-items: center;
-  margin-bottom: 12px;
+  margin-bottom: 11px;
   border-radius: 12px;
-  font-size: 18px;
+}
+
+.suggestion-icon svg {
+  width: 21px;
+  height: 21px;
 }
 
 .mint {
@@ -722,8 +738,8 @@ select:focus-visible {
 .suggestion-card small {
   margin-top: 5px;
   color: #929aa4;
-  font-size: 10px;
-  line-height: 1.5;
+  font-size: 11px;
+  line-height: 1.55;
 }
 
 .suggestion-arrow {
@@ -732,6 +748,13 @@ select:focus-visible {
   right: 15px;
   color: #a4aab2;
   font-size: 18px;
+  transition: transform .22s, color .22s;
+}
+
+.suggestion-card:hover .suggestion-arrow,
+.suggestion-card:focus-visible .suggestion-arrow {
+  transform: translate(2px, -2px);
+  color: #10a37f;
 }
 
 /* CHAT MESSAGES */
@@ -1828,19 +1851,24 @@ body.dark .message-text th {
 
   .suggestion-grid {
     gap: 9px;
-    margin-top: 20px;
+    margin-top: 21px;
   }
 
   .suggestion-card {
-    min-height: 112px;
+    min-height: 120px;
     padding: 13px 30px 12px 12px;
     border-radius: 14px;
   }
 
   .suggestion-icon {
-    width: 32px;
-    height: 32px;
-    margin-bottom: 9px;
+    width: 33px;
+    height: 33px;
+    margin-bottom: 8px;
+  }
+
+  .suggestion-icon svg {
+    width: 19px;
+    height: 19px;
   }
 
   .suggestion-card strong {
@@ -1980,11 +2008,20 @@ body.dark .message-text th {
 
 @media (max-width: 350px) {
   .suggestion-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .suggestion-card {
-    min-height: 90px;
+    min-height: 126px;
+    padding-right: 25px;
+  }
+
+  .suggestion-card strong {
+    font-size: 11px;
+  }
+
+  .suggestion-card small {
+    font-size: 9px;
   }
 }
 

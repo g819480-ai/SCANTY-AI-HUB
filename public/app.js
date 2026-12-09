@@ -597,11 +597,17 @@ input.addEventListener("keydown", event => {
 
 $("#new-chat").addEventListener("click", newChat);
 
-document.querySelectorAll("[data-prompt]").forEach(button => {
+const studyTaskPrompts = {
+  explain: "Act as my study tutor. Help me understand a difficult concept in clear, simple steps with an example. Ask which concept I would like to learn if I have not named one, and check my understanding as we go.",
+  solve: "Work through my maths or science problem step by step. Ask me to share the question if I have not provided it, show the method, and explain why each step works.",
+  practise: "Help me practise for a test by asking one question at a time about a subject and topic I choose. Ask me for them if I have not named them. Wait for my answer before giving feedback or revealing the solution.",
+  writing: "Help me plan, edit, and strengthen my writing while keeping my own voice. Ask me to share my draft or describe the assignment if I have not provided it, and explain useful changes."
+};
+
+document.querySelectorAll("[data-study-task]").forEach(button => {
   button.addEventListener("click", () => {
-    input.value = button.dataset.prompt;
-    resizeInput();
-    input.focus();
+    const prompt = studyTaskPrompts[button.dataset.studyTask];
+    if (prompt) void sendMessage(prompt);
   });
 });
 
