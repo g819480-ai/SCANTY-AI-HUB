@@ -1,10 +1,8 @@
-
 "use strict";
 
 const $ = selector => document.querySelector(selector);
 
 const HISTORY_KEY = "scanty-ai-chat-history-v1";
-
 const form = $("#chat-form");
 const input = $("#message-input");
 const messagesEl = $("#messages");
@@ -41,10 +39,8 @@ function saveChats() {
 function toast(message) {
   const el = $("#toast");
   if (!el) return;
-
   el.textContent = message;
   el.classList.add("show");
-
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => el.classList.remove("show"), 2600);
 }
@@ -59,14 +55,11 @@ function currentChat() {
 
 function newChat() {
   activeChatId = null;
-
   messagesEl.replaceChildren();
   welcome.hidden = false;
-
   input.value = "";
   resizeInput();
   clearAttachment();
-
   renderHistory();
   input.focus();
   closeSidebar();
@@ -74,7 +67,6 @@ function newChat() {
 
 function renderHistory(filter = "") {
   if (!historyEl) return;
-
   historyEl.replaceChildren();
 
   const list = chats.filter(chat =>
@@ -87,7 +79,6 @@ function renderHistory(filter = "") {
     p.textContent = filter
       ? "No matching conversations."
       : "Your conversations will appear here.";
-
     historyEl.append(p);
     return;
   }
@@ -110,13 +101,11 @@ function renderHistory(filter = "") {
 
     del.addEventListener("click", () => {
       chats = chats.filter(item => item.id !== chat.id);
-
       if (activeChatId === chat.id) {
         activeChatId = null;
         messagesEl.replaceChildren();
         welcome.hidden = false;
       }
-
       saveChats();
     });
 
@@ -134,12 +123,7 @@ function openChat(id) {
   messagesEl.replaceChildren();
 
   (chat.messages || []).forEach(message => {
-    addMessage(
-      message.role,
-      message.content,
-      message.image || "",
-      false
-    );
+    addMessage(message.role, message.content, message.image || "", false);
   });
 
   renderHistory();
@@ -147,17 +131,13 @@ function openChat(id) {
 }
 
 function appendInlineMarkdown(parent, text) {
-  const pattern =
-    /(\*\*[^*]+\*\*|__.*?__|~~.*?~~|`[^`]+`|\*[^*]+\*)/g;
-
+  const pattern = /(\*\*[^*]+\*\*|__.*?__|~~.*?~~|`[^`]+`|\*[^*]+\*)/g;
   let lastIndex = 0;
   let match;
 
   while ((match = pattern.exec(text)) !== null) {
     if (match.index > lastIndex) {
-      parent.append(
-        document.createTextNode(text.slice(lastIndex, match.index))
-      );
+      parent.append(document.createTextNode(text.slice(lastIndex, match.index)));
     }
 
     const token = match[0];
@@ -189,10 +169,7 @@ function appendInlineMarkdown(parent, text) {
 function renderMarkdown(container, content) {
   container.replaceChildren();
 
-  const lines = String(content || "")
-    .replace(/\r/g, "")
-    .split("\n");
-
+  const lines = String(content || "").replace(/\r/g, "").split("\n");
   let paragraph = [];
   let list = null;
   let codeLines = [];
@@ -201,7 +178,6 @@ function renderMarkdown(container, content) {
 
   function flushParagraph() {
     if (!paragraph.length) return;
-
     const p = document.createElement("p");
     appendInlineMarkdown(p, paragraph.join(" "));
     container.append(p);
@@ -218,30 +194,21 @@ function renderMarkdown(container, content) {
   function flushCode() {
     const pre = document.createElement("pre");
     const code = document.createElement("code");
-
-    if (codeLanguage) {
-      code.dataset.language = codeLanguage;
-    }
-
+    if (codeLanguage) code.dataset.language = codeLanguage;
     code.textContent = codeLines.join("\n");
     pre.append(code);
     container.append(pre);
-
     codeLines = [];
     codeLanguage = "";
   }
 
   function isTableSeparator(line) {
-    return /^\|?[\s:|-]+\|?$/.test(line.trim()) &&
-      line.includes("-");
+    return /^[\s:|-]+$/.test(line.trim()) && line.includes("-");
   }
 
   function renderTable(startIndex) {
-    const headers = lines[startIndex]
-      .trim()
-      .replace(/^\||\|$/g, "")
-      .split("|")
-      .map(value => value.trim());
+    const headers = lines[startIndex].trim().replace(/^\||\|$/g, "")
+      .split("|").map(value => value.trim());
 
     const table = document.createElement("table");
     const thead = document.createElement("thead");
@@ -255,16 +222,11 @@ function renderMarkdown(container, content) {
     });
 
     thead.append(headerRow);
-
     let index = startIndex + 2;
 
     while (index < lines.length && lines[index].includes("|")) {
-      const values = lines[index]
-        .trim()
-        .replace(/^\||\|$/g, "")
-        .split("|")
-        .map(value => value.trim());
-
+      const values = lines[index].trim().replace(/^\||\|$/g, "")
+        .split("|").map(value => value.trim());
       const row = document.createElement("tr");
 
       headers.forEach((_, columnIndex) => {
@@ -279,7 +241,6 @@ function renderMarkdown(container, content) {
 
     table.append(thead, tbody);
     container.append(table);
-
     return index;
   }
 
@@ -297,7 +258,6 @@ function renderMarkdown(container, content) {
         inCode = false;
         flushCode();
       }
-
       continue;
     }
 
@@ -312,11 +272,8 @@ function renderMarkdown(container, content) {
       continue;
     }
 
-    if (
-      trimmed.includes("|") &&
-      i + 1 < lines.length &&
-      isTableSeparator(lines[i + 1])
-    ) {
+    if (trimmed.includes("|") && i + 1 < lines.length &&
+        isTableSeparator(lines[i + 1])) {
       flushParagraph();
       closeList();
       i = renderTable(i) - 1;
@@ -331,11 +288,9 @@ function renderMarkdown(container, content) {
     }
 
     const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
-
     if (heading) {
       flushParagraph();
       closeList();
-
       const h = document.createElement("h" + heading[1].length);
       appendInlineMarkdown(h, heading[2]);
       container.append(h);
@@ -343,11 +298,9 @@ function renderMarkdown(container, content) {
     }
 
     const quote = trimmed.match(/^>\s?(.*)$/);
-
     if (quote) {
       flushParagraph();
       closeList();
-
       const blockquote = document.createElement("blockquote");
       appendInlineMarkdown(blockquote, quote[1]);
       container.append(blockquote);
@@ -359,7 +312,6 @@ function renderMarkdown(container, content) {
 
     if (bullet || numbered) {
       flushParagraph();
-
       const type = bullet ? "ul" : "ol";
 
       if (!list || list.tagName.toLowerCase() !== type) {
@@ -378,7 +330,6 @@ function renderMarkdown(container, content) {
   }
 
   if (inCode) flushCode();
-
   flushParagraph();
   closeList();
 }
@@ -387,8 +338,7 @@ function addMessage(role, content, image = "", actions = true) {
   welcome.hidden = true;
 
   const article = document.createElement("article");
-  article.className =
-    `message ${role === "assistant" ? "assistant" : "user"}`;
+  article.className = `message ${role === "assistant" ? "assistant" : "user"}`;
 
   const avatar = document.createElement("div");
   avatar.className = "message-avatar";
@@ -403,9 +353,7 @@ function addMessage(role, content, image = "", actions = true) {
 
   const text = document.createElement("div");
   text.className = "message-text";
-
   renderMarkdown(text, content);
-
   body.append(label);
 
   if (image) {
@@ -425,7 +373,6 @@ function addMessage(role, content, image = "", actions = true) {
     const copy = document.createElement("button");
     copy.type = "button";
     copy.textContent = "Copy";
-
     copy.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(content);
@@ -439,15 +386,11 @@ function addMessage(role, content, image = "", actions = true) {
     body.append(bar);
   }
 
-  if (role === "user") {
-    article.append(body, avatar);
-  } else {
-    article.append(avatar, body);
-  }
+  if (role === "user") article.append(body, avatar);
+  else article.append(avatar, body);
 
   messagesEl.append(article);
   article.scrollIntoView({ behavior: "smooth", block: "nearest" });
-
   return text;
 }
 
@@ -463,22 +406,18 @@ function ensureChat(firstMessage) {
 
   chats.unshift(chat);
   activeChatId = chat.id;
-
   return chat;
 }
 
 function resizeInput() {
   if (!input) return;
-
   input.style.height = "auto";
   input.style.height = Math.min(input.scrollHeight, 180) + "px";
 }
 
 function clearAttachment() {
   attachment = "";
-
   if (fileInput) fileInput.value = "";
-
   $("#attachment-preview").hidden = true;
   $("#attachment-image").removeAttribute("src");
 }
@@ -490,12 +429,8 @@ function closeSidebar() {
 
 function setTheme(dark) {
   document.body.classList.toggle("dark", dark);
-
   try {
-    localStorage.setItem(
-      "scanty-ai-theme",
-      dark ? "dark" : "light"
-    );
+    localStorage.setItem("scanty-ai-theme", dark ? "dark" : "light");
   } catch {}
 }
 
@@ -520,23 +455,50 @@ function addTyping() {
   const dots = document.createElement("div");
   dots.className = "typing";
 
-  for (let i = 0; i < 3; i++) {
-    dots.append(document.createElement("i"));
-  }
+  for (let i = 0; i < 3; i++) dots.append(document.createElement("i"));
 
   body.append(label, dots);
   node.append(avatar, body);
   messagesEl.append(node);
-
   node.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
+/* Read the three study choices. */
+function getStudySettings() {
+  return {
+    subject: $("#subject-select")?.value || "General",
+    educationLevel: $("#level-select")?.value || "General learner",
+    examMode: $("#exam-mode")?.value || "Homework help"
+  };
+}
+
+/* Give the AI clear guidance for the selected learning mode. */
+function getStudyInstructions(settings) {
+  const mode = settings.examMode;
+
+  if (mode === "WASSCE exam preparation") {
+    return "Teach and practise at WASSCE/SHS level. Explain syllabus concepts, show worked examples, and include exam-style practice where useful.";
+  }
+
+  if (mode === "BECE exam preparation") {
+    return "Teach and practise at BECE/JHS level. Use age-appropriate explanations, simple steps, and BECE-style practice where useful.";
+  }
+
+  if (mode === "Past-question practice") {
+    return "Provide original past-question-style practice, answers and explanations. Never claim generated questions are official past questions. If the student supplies an actual past question, solve that question.";
+  }
+
+  if (mode === "Mock examination") {
+    return "Act as an exam setter. Create an original mock test with clear instructions and marks. Let the student attempt it before revealing answers unless they ask for solutions.";
+  }
+
+  return "Help with homework. Explain the method step by step, show the working, and help the learner understand rather than only giving the final answer.";
+}
 
 async function sendMessage(textOverride) {
   if (busy) return;
 
   const text = (textOverride ?? input.value).trim();
-
   if (!text && !attachment) {
     toast("Write a message or attach a homework photo first.");
     return;
@@ -544,8 +506,7 @@ async function sendMessage(textOverride) {
 
   const imageForMessage = attachment;
   const chat = ensureChat(text || "Homework photo");
-  const userMessage =
-    text || "Please solve the attached homework photo.";
+  const userMessage = text || "Please solve the attached homework photo.";
 
   chat.messages.push({
     role: "user",
@@ -554,7 +515,6 @@ async function sendMessage(textOverride) {
   });
 
   addMessage("user", userMessage, imageForMessage);
-
   input.value = "";
   resizeInput();
   clearAttachment();
@@ -564,16 +524,17 @@ async function sendMessage(textOverride) {
   $("#send-button").disabled = true;
   addTyping();
 
-  const subject = $("#subject-select").value;
+  const settings = getStudySettings();
+  const instructions = getStudyInstructions(settings);
 
-  const prior = chat.messages
-    .slice(-9, -1)
+  const prior = chat.messages.slice(-9, -1)
     .map(message =>
       `${message.role === "user" ? "Student" : "Tutor"}: ${message.content}`
-    )
-    .join("\n\n");
+    ).join("\n\n");
 
   const contextualQuestion = [
+    `Study settings: Subject: ${settings.subject}. Education level: ${settings.educationLevel}. Mode: ${settings.examMode}.`,
+    instructions,
     prior ? `Conversation so far:\n${prior}` : "",
     `Current message:\n${userMessage}`
   ].filter(Boolean).join("\n\n");
@@ -585,8 +546,8 @@ async function sendMessage(textOverride) {
       body: JSON.stringify({
         message: contextualQuestion,
         question: contextualQuestion,
-        subject,
-        level: "Explain clearly for a learner",
+        subject: settings.subject,
+        level: `${settings.educationLevel} | ${settings.examMode}`,
         imageDataUrl: imageForMessage
       })
     });
@@ -594,37 +555,22 @@ async function sendMessage(textOverride) {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      throw new Error(
-        data.error || "SCANTY AI could not answer. Please try again."
-      );
+      throw new Error(data.error || "SCANTY AI could not answer. Please try again.");
     }
 
     if (!data.reply) {
-      throw new Error(
-        "The AI returned an empty response. Please try again."
-      );
+      throw new Error("The AI returned an empty response. Please try again.");
     }
 
     $("#typing-indicator")?.remove();
 
-    chat.messages.push({
-      role: "assistant",
-      content: data.reply
-    });
-
+    chat.messages.push({ role: "assistant", content: data.reply });
     addMessage("assistant", data.reply);
     saveChats();
   } catch (error) {
     $("#typing-indicator")?.remove();
-
-    const message =
-      error.message || "Something went wrong. Please try again.";
-
-    chat.messages.push({
-      role: "assistant",
-      content: message
-    });
-
+    const message = error.message || "Something went wrong. Please try again.";
+    chat.messages.push({ role: "assistant", content: message });
     addMessage("assistant", message);
     saveChats();
   } finally {
@@ -633,7 +579,6 @@ async function sendMessage(textOverride) {
     input.focus();
   }
 }
-
 // CHAT EVENTS
 
 form.addEventListener("submit", event => {
@@ -644,11 +589,7 @@ form.addEventListener("submit", event => {
 input.addEventListener("input", resizeInput);
 
 input.addEventListener("keydown", event => {
-  if (
-    event.key === "Enter" &&
-    !event.shiftKey &&
-    !event.isComposing
-  ) {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
     event.preventDefault();
     form.requestSubmit();
   }
@@ -670,13 +611,10 @@ $("#search-chats").addEventListener("input", event => {
 
 $("#clear-history").addEventListener("click", () => {
   if (!chats.length) return;
-
   chats = [];
   activeChatId = null;
-
   saveChats();
   newChat();
-
   toast("Conversation history cleared from this device.");
 });
 
@@ -710,10 +648,7 @@ fileInput.addEventListener("change", () => {
     $("#attachment-preview").hidden = false;
   };
 
-  reader.onerror = () => {
-    toast("Could not read that image.");
-  };
-
+  reader.onerror = () => toast("Could not read that image.");
   reader.readAsDataURL(file);
 });
 
@@ -740,18 +675,14 @@ $("#close-settings").addEventListener("click", () => {
 });
 
 $("#settings-modal").addEventListener("click", event => {
-  if (event.target.id === "settings-modal") {
-    event.target.hidden = true;
-  }
+  if (event.target.id === "settings-modal") event.target.hidden = true;
 });
 
 $("#modal-clear-history").addEventListener("click", () => {
   chats = [];
   activeChatId = null;
-
   saveChats();
   newChat();
-
   $("#settings-modal").hidden = true;
   toast("History cleared.");
 });
@@ -768,14 +699,10 @@ document.querySelectorAll(".nav-item").forEach(button => {
 
     const prompts = {
       chat: "",
-      study:
-        "Act as my study tutor. Teach me a topic step by step, ask what I already know, and check my understanding.",
-      quiz:
-        "Create a short practice quiz for me. Ask me for the subject and topic if I have not provided them.",
-      flashcards:
-        "Help me create useful study flashcards. Ask me for the topic if I have not provided one.",
-      writing:
-        "Help me plan, improve, or understand a piece of writing. Keep my own voice and explain your edits."
+      study: "Act as my personal study tutor. Teach me the topic step by step, explain difficult ideas simply, give examples, and check my understanding.",
+      quiz: "Create a practice quiz for me based on my selected subject, education level and study mode. Ask one question at a time, wait for my answer, mark it and explain it.",
+      flashcards: "Create useful question-and-answer flashcards for my selected subject and education level. Organise them from basic to difficult.",
+      writing: "Help me plan, improve or understand a piece of writing. Keep my own voice and explain your edits."
     };
 
     if (button.dataset.tool === "chat") {
@@ -816,7 +743,6 @@ $("#voice-button").addEventListener("click", () => {
     input.value = Array.from(event.results)
       .map(result => result[0].transcript)
       .join("");
-
     resizeInput();
   };
 
@@ -844,7 +770,12 @@ $("#mobile-backdrop").addEventListener("click", closeSidebar);
 
 // INITIAL DISPLAY
 
-setTheme(localStorage.getItem("scanty-ai-theme") === "dark");
+try {
+  setTheme(localStorage.getItem("scanty-ai-theme") === "dark");
+} catch {
+  setTheme(false);
+}
+
 renderHistory();
 
 fetch("/api/health")
@@ -853,7 +784,6 @@ fetch("/api/health")
     if (!data.aiConfigured) {
       $(".status-pill").innerHTML =
         '<i style="background:#d99b42"></i> Setup needed';
-
       toast("AI provider key is not configured on the server.");
     }
   })
@@ -868,9 +798,7 @@ fetch("/api/health")
 
 function showModal(id) {
   document.querySelectorAll(".modal-backdrop").forEach(modal => {
-    if (modal.id !== "settings-modal") {
-      modal.hidden = true;
-    }
+    if (modal.id !== "settings-modal") modal.hidden = true;
   });
 
   const modal = document.getElementById(id);
@@ -895,9 +823,7 @@ async function apiRequest(url, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(
-      data.error || "The request could not be completed."
-    );
+    throw new Error(data.error || "The request could not be completed.");
   }
 
   return data;
@@ -935,22 +861,18 @@ function updateAccountButton() {
 async function refreshAccount() {
   try {
     const data = await apiRequest("/api/auth/me");
-
     currentAccount = data.user || null;
     updateAccountButton();
-
     return currentAccount;
   } catch {
     currentAccount = null;
     updateAccountButton();
-
     return null;
   }
 }
 
 function setAuthMode(mode) {
   authMode = mode;
-
   const registering = mode === "register";
 
   $("#login-tab").classList.toggle("active", !registering);
@@ -981,10 +903,8 @@ function setAuthMode(mode) {
 
 $("#account-button").addEventListener("click", async () => {
   showModal("account-modal");
-
   $("#auth-panel").hidden = false;
   $("#account-panel").hidden = true;
-
   setAuthMode("register");
 
   const user = await refreshAccount();
@@ -997,13 +917,8 @@ $("#account-button").addEventListener("click", async () => {
 
 // AUTH TABS
 
-$("#login-tab").addEventListener("click", () => {
-  setAuthMode("login");
-});
-
-$("#register-tab").addEventListener("click", () => {
-  setAuthMode("register");
-});
+$("#login-tab").addEventListener("click", () => setAuthMode("login"));
+$("#register-tab").addEventListener("click", () => setAuthMode("register"));
 
 // SIGN IN AND REGISTRATION
 
@@ -1012,7 +927,6 @@ $("#auth-form").addEventListener("submit", async event => {
 
   const button = $("#auth-submit");
   if (button.disabled) return;
-
   button.disabled = true;
 
   try {
@@ -1022,14 +936,11 @@ $("#auth-form").addEventListener("submit", async event => {
     };
 
     if (payload.password.length < 8) {
-      throw new Error(
-        "Password must be at least 8 characters."
-      );
+      throw new Error("Password must be at least 8 characters.");
     }
 
     if (authMode === "register") {
       payload.name = $("#auth-name").value.trim();
-
       if (payload.name.length < 2) {
         throw new Error("Please enter your full name.");
       }
@@ -1049,14 +960,11 @@ $("#auth-form").addEventListener("submit", async event => {
 
     $("#auth-panel").hidden = true;
     $("#account-panel").hidden = false;
-
     $("#auth-form").reset();
 
-    toast(
-      authMode === "register"
-        ? "Your account has been created."
-        : "Welcome back."
-    );
+    toast(authMode === "register"
+      ? "Your account has been created."
+      : "Welcome back.");
   } catch (error) {
     toast(error.message);
   } finally {
@@ -1068,9 +976,7 @@ $("#auth-form").addEventListener("submit", async event => {
 
 $("#logout-button").addEventListener("click", async () => {
   try {
-    await apiRequest("/api/auth/logout", {
-      method: "POST"
-    });
+    await apiRequest("/api/auth/logout", { method: "POST" });
 
     currentAccount = null;
     updateAccountButton();
@@ -1079,13 +985,11 @@ $("#logout-button").addEventListener("click", async () => {
     $("#account-panel").hidden = true;
 
     closeModal("account-modal");
-
     toast("You have signed out.");
   } catch (error) {
     toast(error.message);
   }
 });
-
 // PREMIUM PLAN
 
 async function openPremium() {
@@ -1102,14 +1006,12 @@ async function openPremium() {
     $("#account-panel").hidden = true;
 
     setAuthMode("login");
-
     toast("Please sign in before requesting Premium.");
     return;
   }
 
   if (user.role === "admin") {
     closeModal("premium-modal");
-
     toast("Administrator accounts do not need Premium.");
     return;
   }
@@ -1117,34 +1019,28 @@ async function openPremium() {
   try {
     const data = await apiRequest("/api/premium/info");
 
-    $(".premium-price strong").textContent =
-      `GH₵${data.price}`;
+    $(".premium-price strong").textContent = `GH₵${data.price}`;
 
     const instructions = $(".payment-instructions");
     instructions.replaceChildren();
 
     const heading = document.createElement("p");
     const headingStrong = document.createElement("strong");
-
     headingStrong.textContent = "Manual MoMo payment";
     heading.append(headingStrong);
 
     const numberRow = document.createElement("div");
     const numberLabel = document.createElement("span");
     const numberValue = document.createElement("strong");
-
     numberLabel.textContent = "Mobile Money number";
     numberValue.textContent = data.momoNumber || "";
-
     numberRow.append(numberLabel, numberValue);
 
     const nameRow = document.createElement("div");
     const nameLabel = document.createElement("span");
     const nameValue = document.createElement("strong");
-
     nameLabel.textContent = "Account name";
     nameValue.textContent = data.accountName || "";
-
     nameRow.append(nameLabel, nameValue);
 
     const note = document.createElement("p");
@@ -1152,12 +1048,7 @@ async function openPremium() {
     note.textContent =
       `Send GH₵${data.price} to this account. Submit your transaction details below. Premium activates only after administrator approval.`;
 
-    instructions.append(
-      heading,
-      numberRow,
-      nameRow,
-      note
-    );
+    instructions.append(heading, numberRow, nameRow, note);
   } catch (error) {
     toast(error.message);
   }
@@ -1179,7 +1070,6 @@ $("#payment-form").addEventListener("submit", async event => {
     $("#payment-form").querySelector('[type="submit"]');
 
   if (button.disabled) return;
-
   button.disabled = true;
 
   try {
@@ -1197,7 +1087,6 @@ $("#payment-form").addEventListener("submit", async event => {
       data.message || "Your payment request has been submitted.";
 
     $("#payment-form").reset();
-
     toast("Payment submitted for verification.");
   } catch (error) {
     toast(error.message);
@@ -1249,12 +1138,10 @@ async function loadAdminPayments() {
         `Sender: ${payment.senderName} (${payment.senderNumber})`;
 
       const reference = document.createElement("p");
-      reference.textContent =
-        `Reference: ${payment.reference}`;
+      reference.textContent = `Reference: ${payment.reference}`;
 
       const date = document.createElement("small");
-      date.textContent =
-        new Date(payment.createdAt).toLocaleString();
+      date.textContent = new Date(payment.createdAt).toLocaleString();
 
       card.append(title, details, sender, reference, date);
 
@@ -1308,7 +1195,6 @@ async function reviewPayment(id, decision) {
     );
 
     toast(data.message || "Payment review completed.");
-
     await loadAdminPayments();
     await refreshAccount();
   } catch (error) {
@@ -1320,17 +1206,11 @@ async function reviewPayment(id, decision) {
 
 $("#admin-dashboard-button").addEventListener("click", async () => {
   closeModal("account-modal");
-
   showModal("admin-modal");
-
   await loadAdminPayments();
 });
 
-$("#refresh-payments").addEventListener(
-  "click",
-  loadAdminPayments
-);
-
+$("#refresh-payments").addEventListener("click", loadAdminPayments);
 // CLOSE MODALS
 
 document.querySelectorAll("[data-close-modal]").forEach(button => {
