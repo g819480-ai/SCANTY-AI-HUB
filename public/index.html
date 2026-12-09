@@ -1,231 +1,995 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f7f8">
-  <meta name="description" content="SCANTY AI — your personal AI study companion.">
-  <title>SCANTY AI — AI study workspace</title>
+
+  <meta
+    name="description"
+    content="SCANTY AI — your personal AI homework solver and study companion."
+  >
+
+  <meta name="application-name" content="SCANTY AI">
+
+  <title>SCANTY AI — AI Homework Solver</title>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  >
+
   <link rel="stylesheet" href="/styles.css">
 </head>
+
 <body>
+
   <div class="app-shell">
+
+    <!-- SIDEBAR -->
+
     <aside class="sidebar" id="sidebar">
+
       <div class="sidebar-top">
-        <a class="brand" href="/" aria-label="SCANTY AI home"><span class="brand-mark">S<span>✦</span></span><span>SCANTY <b>AI</b></span></a>
-        <button class="icon-button mobile-only" id="close-sidebar" aria-label="Close sidebar">×</button>
+
+        <a class="brand" href="/" aria-label="SCANTY AI home">
+          <span class="brand-mark">
+            S<span>✦</span>
+          </span>
+
+          <span>SCANTY <b>AI</b></span>
+        </a>
+
+        <button
+          class="icon-button mobile-only"
+          id="close-sidebar"
+          type="button"
+          aria-label="Close sidebar"
+        >
+          ×
+        </button>
+
       </div>
-      <button class="new-chat" id="new-chat"><span>＋</span> New chat</button>
-      <label class="search-box"><span>⌕</span><input id="search-chats" type="search" placeholder="Search chats"></label>
-      <div class="sidebar-label">YOUR WORKSPACE</div>
-      <nav class="side-nav">
-        <button class="nav-item active" data-tool="chat"><span>✧</span> Chat</button>
-        <button class="nav-item" data-tool="study"><span>▤</span> Study mode</button>
-        <button class="nav-item" data-tool="quiz"><span>◈</span> Create a quiz</button>
-        <button class="nav-item" data-tool="flashcards"><span>▧</span> Flashcards</button>
-        <button class="nav-item" data-tool="writing"><span>✎</span> Writing help</button>
+
+      <button
+        class="new-chat"
+        id="new-chat"
+        type="button"
+      >
+        <span>＋</span>
+        New chat
+      </button>
+
+      <label class="search-box">
+        <span>⌕</span>
+
+        <input
+          id="search-chats"
+          type="search"
+          placeholder="Search chats"
+          aria-label="Search conversations"
+        >
+      </label>
+
+      <div class="sidebar-label">
+        YOUR WORKSPACE
+      </div>
+
+      <nav class="side-nav" aria-label="Study tools">
+
+        <button
+          class="nav-item active"
+          data-tool="chat"
+          type="button"
+        >
+          <span>✧</span>
+          Chat
+        </button>
+
+        <button
+          class="nav-item"
+          data-tool="study"
+          type="button"
+        >
+          <span>▤</span>
+          Study mode
+        </button>
+
+        <button
+          class="nav-item"
+          data-tool="quiz"
+          type="button"
+        >
+          <span>◈</span>
+          Create a quiz
+        </button>
+
+        <button
+          class="nav-item"
+          data-tool="flashcards"
+          type="button"
+        >
+          <span>▧</span>
+          Flashcards
+        </button>
+
+        <button
+          class="nav-item"
+          data-tool="writing"
+          type="button"
+        >
+          <span>✎</span>
+          Writing help
+        </button>
+
       </nav>
-      <div class="history-heading"><span>RECENT CHATS</span><button id="clear-history" title="Clear recent chats">Clear</button></div>
-      <div class="chat-history" id="chat-history"><p class="history-empty">Your conversations will appear here.</p></div>
-      <div class="sidebar-bottom">
-        <div class="plan-mini"><div class="plan-mini-icon">✦</div><div><strong>SCANTY AI Free</strong><small>Learning starts here</small></div><span class="plan-dot"></span></div>
-        <button class="profile-button" id="profile-button"><span class="avatar">S</span><span><strong>My workspace</strong><small>Settings & preferences</small></span><span class="more">···</span></button>
+
+      <div class="history-heading">
+        <span>RECENT CHATS</span>
+
+        <button
+          id="clear-history"
+          type="button"
+          title="Clear recent chats"
+        >
+          Clear
+        </button>
       </div>
+
+      <div
+        class="chat-history"
+        id="chat-history"
+      >
+        <p class="history-empty">
+          Your conversations will appear here.
+        </p>
+      </div>
+
+      <div class="sidebar-bottom">
+
+        <div class="plan-mini">
+
+          <div class="plan-mini-icon">
+            ✦
+          </div>
+
+          <div>
+            <strong>SCANTY AI</strong>
+            <small>Your learning workspace</small>
+          </div>
+
+          <span class="plan-dot"></span>
+
+        </div>
+
+        <button
+          class="profile-button"
+          id="profile-button"
+          type="button"
+        >
+
+          <span class="avatar">S</span>
+
+          <span>
+            <strong>My workspace</strong>
+            <small>Settings & preferences</small>
+          </span>
+
+          <span class="more">···</span>
+
+        </button>
+
+      </div>
+
     </aside>
 
+    <!-- MAIN APPLICATION -->
+
     <main class="main-panel">
+
+      <!-- TOP BAR -->
+
       <header class="topbar">
+
         <div class="topbar-left">
-          <button class="icon-button mobile-only" id="open-sidebar" aria-label="Open sidebar">☰</button>
-          <span class="mobile-brand">SCANTY <b>AI</b></span>
-          <div class="model-picker"><span class="model-spark">✦</span><strong>SCANTY AI</strong><span class="model-mode">Auto</span><span class="chevron">⌄</span></div>
+
+          <button
+            class="icon-button mobile-only"
+            id="open-sidebar"
+            type="button"
+            aria-label="Open sidebar"
+          >
+            ☰
+          </button>
+
+          <span class="mobile-brand">
+            SCANTY <b>AI</b>
+          </span>
+
+          <div class="model-picker">
+
+            <span class="model-spark">✦</span>
+
+            <strong>SCANTY AI</strong>
+
+            <span class="model-mode">
+              Auto
+            </span>
+
+            <span class="chevron">⌄</span>
+
+          </div>
+
         </div>
+
         <div class="topbar-actions">
-          <span class="status-pill"><i></i> AI ready</span>
-          <button class="icon-button" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">☼</button>
-          <button class="account-button" id="account-button">Sign in</button>
-          <button class="upgrade-button" id="upgrade-button">Premium <span>✦</span></button>
+
+          <span class="status-pill">
+            <i></i>
+            AI ready
+          </span>
+
+          <button
+            class="icon-button"
+            id="theme-toggle"
+            type="button"
+            title="Toggle theme"
+            aria-label="Toggle dark or light theme"
+          >
+            ☼
+          </button>
+
+          <button
+            class="account-button"
+            id="account-button"
+            type="button"
+          >
+            Sign in
+          </button>
+
+          <button
+            class="upgrade-button"
+            id="upgrade-button"
+            type="button"
+          >
+            Premium <span>✦</span>
+          </button>
+
         </div>
+
       </header>
 
-      <section class="workspace" id="workspace">
-        <div class="welcome" id="welcome">
-          <div class="welcome-mark">S<span>✦</span></div>
-          <p class="welcome-eyebrow">YOUR AI STUDY COMPANION</p>
-          <h1>What are we <span>learning</span> today?</h1>
-          <p class="welcome-subtitle">Ask anything, explore an idea, or work through your homework one step at a time.</p>
-          <div class="suggestion-grid">
-            <button class="suggestion-card" data-prompt="Explain photosynthesis in simple steps, with an example."><span class="suggestion-icon mint">✿</span><strong>Explain a concept</strong><small>Make a difficult topic easier to understand</small><span class="suggestion-arrow">↗</span></button>
-            <button class="suggestion-card" data-prompt="Help me solve a mathematics problem step by step."><span class="suggestion-icon lilac">∑</span><strong>Solve a problem</strong><small>Work through maths and science questions</small><span class="suggestion-arrow">↗</span></button>
-            <button class="suggestion-card" data-prompt="Help me create a short practice quiz about a topic I am studying."><span class="suggestion-icon peach">◈</span><strong>Practise for a test</strong><small>Generate questions to check what you know</small><span class="suggestion-arrow">↗</span></button>
-            <button class="suggestion-card" data-prompt="Help me improve this paragraph while keeping my own voice:"><span class="suggestion-icon blue">✎</span><strong>Improve my writing</strong><small>Plan, edit and strengthen your ideas</small><span class="suggestion-arrow">↗</span></button>
+      <!-- CHAT WORKSPACE -->
+
+      <section
+        class="workspace"
+        id="workspace"
+      >
+
+        <!-- WELCOME SCREEN -->
+
+        <div
+          class="welcome"
+          id="welcome"
+        >
+
+          <div class="welcome-mark">
+            S<span>✦</span>
           </div>
+
+          <p class="welcome-eyebrow">
+            YOUR AI STUDY COMPANION
+          </p>
+
+          <h1>
+            What are we <span>learning</span> today?
+          </h1>
+
+          <p class="welcome-subtitle">
+            Ask anything, explore an idea, or work through your homework one step at a time.
+          </p>
+
+          <div class="suggestion-grid">
+
+            <button
+              class="suggestion-card"
+              data-prompt="Explain photosynthesis in simple steps, with an example."
+              type="button"
+            >
+              <span class="suggestion-icon mint">✿</span>
+
+              <strong>Explain a concept</strong>
+
+              <small>
+                Make a difficult topic easier to understand
+              </small>
+
+              <span class="suggestion-arrow">↗</span>
+            </button>
+
+            <button
+              class="suggestion-card"
+              data-prompt="Help me solve a mathematics problem step by step."
+              type="button"
+            >
+              <span class="suggestion-icon lilac">∑</span>
+
+              <strong>Solve a problem</strong>
+
+              <small>
+                Work through maths and science questions
+              </small>
+
+              <span class="suggestion-arrow">↗</span>
+            </button>
+
+            <button
+              class="suggestion-card"
+              data-prompt="Help me create a short practice quiz about a topic I am studying."
+              type="button"
+            >
+              <span class="suggestion-icon peach">◈</span>
+
+              <strong>Practise for a test</strong>
+
+              <small>
+                Generate questions to check what you know
+              </small>
+
+              <span class="suggestion-arrow">↗</span>
+            </button>
+
+            <button
+              class="suggestion-card"
+              data-prompt="Help me improve this paragraph while keeping my own voice:"
+              type="button"
+            >
+              <span class="suggestion-icon blue">✎</span>
+
+              <strong>Improve my writing</strong>
+
+              <small>
+                Plan, edit and strengthen your ideas
+              </small>
+
+              <span class="suggestion-arrow">↗</span>
+            </button>
+
+          </div>
+
         </div>
-        <div class="messages" id="messages" aria-live="polite"></div>
+
+        <!-- CHAT MESSAGES -->
+
+        <div
+          class="messages"
+          id="messages"
+          aria-live="polite"
+          aria-relevant="additions"
+        ></div>
+
       </section>
+
+      <!-- MESSAGE COMPOSER -->
 
       <section class="composer-area">
-        <form class="composer" id="chat-form">
-          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-          <div class="attachment-preview" id="attachment-preview" hidden><img id="attachment-image" alt="Attached homework"><button type="button" id="remove-attachment" aria-label="Remove attachment">×</button></div>
-          <textarea id="message-input" rows="1" maxlength="12000" placeholder="Message SCANTY AI..." aria-label="Message SCANTY AI"></textarea>
-          <div class="composer-tools">
-            <div class="composer-left">
-              <button type="button" class="tool-button" id="attach-button" title="Attach a photo"><span>＋</span> <span class="tool-label">Attach</span></button>
-              <select id="subject-select" aria-label="Choose subject"><option value="General">General</option><option>Mathematics</option><option>English</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>Integrated Science</option><option>Social Studies</option><option>ICT / Computing</option><option>Economics</option></select>
-              <button type="button" class="tool-button" id="voice-button" title="Voice input">♩ <span class="tool-label">Voice</span></button>
-            </div>
-            <button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button>
+
+        <form
+          class="composer"
+          id="chat-form"
+        >
+
+          <input
+            id="file-input"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            hidden
+          >
+
+          <!-- IMAGE PREVIEW -->
+
+          <div
+            class="attachment-preview"
+            id="attachment-preview"
+            hidden
+          >
+
+            <img
+              id="attachment-image"
+              alt="Attached homework image"
+            >
+
+            <button
+              type="button"
+              id="remove-attachment"
+              aria-label="Remove attachment"
+            >
+              ×
+            </button>
+
           </div>
+
+          <!-- MESSAGE INPUT -->
+
+          <textarea
+            id="message-input"
+            rows="1"
+            maxlength="12000"
+            placeholder="Message SCANTY AI..."
+            aria-label="Message SCANTY AI"
+          ></textarea>
+
+          <div class="composer-tools">
+
+            <div class="composer-left">
+
+              <button
+                type="button"
+                class="tool-button"
+                id="attach-button"
+                title="Attach a homework photo"
+              >
+                <span>＋</span>
+                <span class="tool-label">Attach</span>
+              </button>
+
+              <select
+                id="subject-select"
+                aria-label="Choose homework subject"
+              >
+                <option value="General">General</option>
+                <option value="Mathematics">Mathematics</option>
+                <option value="English">English</option>
+                <option value="Physics">Physics</option>
+                <option value="Chemistry">Chemistry</option>
+                <option value="Biology">Biology</option>
+                <option value="Integrated Science">Integrated Science</option>
+                <option value="Social Studies">Social Studies</option>
+                <option value="ICT / Computing">ICT / Computing</option>
+                <option value="Economics">Economics</option>
+              </select>
+
+              <button
+                type="button"
+                class="tool-button"
+                id="voice-button"
+                title="Voice input"
+              >
+                ♩
+                <span class="tool-label">Voice</span>
+              </button>
+
+            </div>
+
+            <button
+              class="send-button"
+              id="send-button"
+              type="submit"
+              aria-label="Send message"
+            >
+              ↑
+            </button>
+
+          </div>
+
         </form>
-        <div class="composer-disclaimer">SCANTY AI can make mistakes. Check important information with trusted sources.</div>
+
+        <div class="composer-disclaimer">
+          SCANTY AI can make mistakes. Check important information with trusted sources.
+        </div>
+
       </section>
-      <div class="mobile-backdrop" id="mobile-backdrop"></div>
+
+      <!-- MOBILE SIDEBAR BACKDROP -->
+
+      <div
+        class="mobile-backdrop"
+        id="mobile-backdrop"
+      ></div>
+
     </main>
+
   </div>
 
-  
-<!-- ACCOUNT MODAL -->
-<div class="modal-backdrop" id="account-modal" hidden>
-  <section class="settings-modal premium-modal" role="dialog" aria-modal="true">
-    <div class="modal-head">
-      <div>
-        <span class="modal-kicker">SCANTY AI ACCOUNT</span>
-        <h2 id="account-title">Welcome back</h2>
+  <!-- ACCOUNT MODAL -->
+
+  <div
+    class="modal-backdrop"
+    id="account-modal"
+    hidden
+  >
+
+    <section
+      class="settings-modal premium-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="account-title"
+    >
+
+      <div class="modal-head">
+
+        <div>
+          <span class="modal-kicker">
+            SCANTY AI ACCOUNT
+          </span>
+
+          <h2 id="account-title">
+            Welcome back
+          </h2>
+        </div>
+
+        <button
+          class="icon-button"
+          type="button"
+          data-close-modal="account-modal"
+          aria-label="Close account"
+        >
+          ×
+        </button>
+
       </div>
-      <button class="icon-button" data-close-modal="account-modal">×</button>
-    </div>
 
-    <div id="auth-panel">
-      <div class="auth-tabs">
-        <button id="login-tab" class="auth-tab active">Sign in</button>
-        <button id="register-tab" class="auth-tab">Create account</button>
+      <!-- LOGIN AND REGISTER -->
+
+      <div id="auth-panel">
+
+        <div class="auth-tabs">
+
+          <button
+            id="login-tab"
+            class="auth-tab active"
+            type="button"
+          >
+            Sign in
+          </button>
+
+          <button
+            id="register-tab"
+            class="auth-tab"
+            type="button"
+          >
+            Create account
+          </button>
+
+        </div>
+
+        <form id="auth-form">
+
+          <label
+            class="field-label"
+            id="auth-name-label"
+            for="auth-name"
+            hidden
+          >
+            Full name
+          </label>
+
+          <input
+            id="auth-name"
+            class="account-input"
+            type="text"
+            maxlength="70"
+            autocomplete="name"
+            placeholder="Your full name"
+            hidden
+          >
+
+          <label
+            class="field-label"
+            for="auth-email"
+          >
+            Email address
+          </label>
+
+          <input
+            id="auth-email"
+            class="account-input"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="you@example.com"
+          >
+
+          <label
+            class="field-label"
+            for="auth-password"
+          >
+            Password
+          </label>
+
+          <input
+            id="auth-password"
+            class="account-input"
+            type="password"
+            required
+            minlength="8"
+            autocomplete="current-password"
+            placeholder="At least 8 characters"
+          >
+
+          <button
+            class="modal-primary"
+            type="submit"
+            id="auth-submit"
+          >
+            Sign in
+          </button>
+
+        </form>
+
+        <p
+          class="modal-note"
+          id="auth-note"
+        >
+          Sign in to access your SCANTY AI account.
+        </p>
+
       </div>
 
-      <form id="auth-form">
-        <label class="field-label" id="auth-name-label" hidden>Full name</label>
-        <input id="auth-name" class="account-input" maxlength="70" placeholder="Your full name" hidden>
+      <!-- LOGGED-IN ACCOUNT -->
 
-        <label class="field-label">Email address</label>
-        <input id="auth-email" class="account-input" type="email" required autocomplete="email" placeholder="you@example.com">
+      <div id="account-panel" hidden>
 
-        <label class="field-label">Password</label>
-        <input id="auth-password" class="account-input" type="password" required minlength="8" autocomplete="current-password" placeholder="At least 8 characters"> 
+        <div class="account-summary">
 
-        <button class="modal-primary" type="submit" id="auth-submit">Sign in</button>
+          <div class="account-avatar">
+            S
+          </div>
+
+          <div>
+
+            <strong id="account-name"></strong>
+
+            <small id="account-email"></small>
+
+            <span
+              id="account-plan"
+              class="account-plan"
+            >
+              Free plan
+            </span>
+
+          </div>
+
+        </div>
+
+        <button
+          class="modal-primary"
+          id="account-premium-button"
+          type="button"
+        >
+          Upgrade to Premium
+        </button>
+
+        <button
+          class="setting-action account-admin-button"
+          id="admin-dashboard-button"
+          type="button"
+          hidden
+        >
+          Open admin dashboard
+        </button>
+
+        <button
+          class="setting-action danger"
+          id="logout-button"
+          type="button"
+        >
+          Sign out
+        </button>
+
+      </div>
+
+    </section>
+
+  </div>
+
+  <!-- PREMIUM PAYMENT MODAL -->
+
+  <div
+    class="modal-backdrop"
+    id="premium-modal"
+    hidden
+  >
+
+    <section
+      class="settings-modal premium-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="premium-title"
+    >
+
+      <div class="modal-head">
+
+        <div>
+
+          <span class="modal-kicker">
+            SCANTY AI PREMIUM
+          </span>
+
+          <h2 id="premium-title">
+            Learn without limits
+          </h2>
+
+        </div>
+
+        <button
+          class="icon-button"
+          type="button"
+          data-close-modal="premium-modal"
+          aria-label="Close Premium"
+        >
+          ×
+        </button>
+
+      </div>
+
+      <div class="premium-price">
+        <strong>GH₵100</strong>
+        <span>/ 30 days</span>
+      </div>
+
+      <div class="payment-instructions">
+
+        <p>
+          <strong>Manual MoMo payment</strong>
+        </p>
+
+        <div>
+          <span>Mobile Money number</span>
+          <strong>053 857 3022</strong>
+        </div>
+
+        <div>
+          <span>Account name</span>
+          <strong>Queenstar Ofori</strong>
+        </div>
+
+        <p class="modal-note">
+          Send GH₵100 to the account above. Then submit your transaction details below. Premium activates only after administrator verification and approval.
+        </p>
+
+      </div>
+
+      <form id="payment-form">
+
+        <label
+          class="field-label"
+          for="payment-sender-name"
+        >
+          Name used for payment
+        </label>
+
+        <input
+          class="account-input"
+          id="payment-sender-name"
+          type="text"
+          required
+          maxlength="100"
+          autocomplete="name"
+          placeholder="Sender's name"
+        >
+
+        <label
+          class="field-label"
+          for="payment-sender-number"
+        >
+          Sender's MoMo number
+        </label>
+
+        <input
+          class="account-input"
+          id="payment-sender-number"
+          type="tel"
+          required
+          maxlength="30"
+          autocomplete="tel"
+          placeholder="Your MoMo number"
+        >
+
+        <label
+          class="field-label"
+          for="payment-reference"
+        >
+          Transaction reference / ID
+        </label>
+
+        <input
+          class="account-input"
+          id="payment-reference"
+          type="text"
+          required
+          maxlength="100"
+          placeholder="Enter transaction reference"
+        >
+
+        <button
+          class="modal-primary"
+          type="submit"
+        >
+          Submit for verification
+        </button>
+
       </form>
 
-      <p class="modal-note" id="auth-note">Sign in to access your SCANTY AI account.</p>
-    </div>
+      <div
+        id="payment-status"
+        class="modal-note"
+        role="status"
+        aria-live="polite"
+        hidden
+      ></div>
 
-    <div id="account-panel" hidden>
-      <div class="account-summary">
-        <div class="account-avatar">S</div>
-        <div>
-          <strong id="account-name"></strong>
-          <small id="account-email"></small>
-          <span id="account-plan" class="account-plan">Free plan</span>
-        </div>
-      </div>
-
-      <button class="modal-primary" id="account-premium-button">Upgrade to Premium</button>
-      <button class="setting-action account-admin-button" id="admin-dashboard-button" hidden>Open admin dashboard</button>
-      <button class="setting-action danger" id="logout-button">Sign out</button>
-    </div>
-  </section>
-</div>
-
-<!-- PREMIUM PAYMENT MODAL -->
-<div class="modal-backdrop" id="premium-modal" hidden>
-  <section class="settings-modal premium-modal" role="dialog" aria-modal="true">
-    <div class="modal-head">
-      <div>
-        <span class="modal-kicker">SCANTY AI PREMIUM</span>
-        <h2>Learn without limits</h2>
-      </div>
-      <button class="icon-button" data-close-modal="premium-modal">×</button>
-    </div>
-
-    <div class="premium-price">
-      <strong>GH₵100</strong><span>/ 30 days</span>
-    </div>
-
-    <div class="payment-instructions">
-      <p><strong>Manual MoMo payment</strong></p>
-      <div><span>Mobile Money number</span><strong>053 857 3022</strong></div>
-      <div><span>Account name</span><strong>Queenstar Ofori</strong></div>
-      <p class="modal-note">Send GH₵100 to the account above. Then submit your transaction details below. Your Premium access starts only after the administrator verifies and approves your payment.</p>
-    </div>
-
-    <form id="payment-form">
-      <label class="field-label">Name used for payment</label>
-      <input class="account-input" id="payment-sender-name" required maxlength="100" placeholder="Sender's name">
-
-      <label class="field-label">Sender's MoMo number</label>
-      <input class="account-input" id="payment-sender-number" required maxlength="30" placeholder="Your MoMo number">
-
-      <label class="field-label">Transaction reference / ID</label>
-      <input class="account-input" id="payment-reference" required maxlength="100" placeholder="Enter transaction reference">
-
-      <button class="modal-primary" type="submit">Submit for verification</button>
-    </form>
-
-    <div id="payment-status" class="modal-note" hidden></div>
-  </section>
-</div>
-
-<!-- ADMIN DASHBOARD -->
-<div class="modal-backdrop" id="admin-modal" hidden>
-  <section class="settings-modal admin-modal" role="dialog" aria-modal="true">
-    <div class="modal-head">
-      <div>
-        <span class="modal-kicker">ADMINISTRATION</span>
-        <h2>Payment approvals</h2>
-      </div>
-      <button class="icon-button" data-close-modal="admin-modal">×</button>
-    </div>
-    <button class="setting-action" id="refresh-payments">Refresh requests</button>
-    <div id="admin-payment-list" class="admin-payment-list">
-      <p class="modal-note">Loading payment requests…</p>
-    </div>
-  </section>
-</div>
-
-<!-- ONE-TIME ADMIN SETUP -->
-<div class="modal-backdrop" id="bootstrap-modal" hidden>
-  <section class="settings-modal premium-modal" role="dialog" aria-modal="true">
-    <div class="modal-head">
-      <div>
-        <span class="modal-kicker">INITIAL ADMIN SETUP</span>
-        <h2>Create administrator</h2>
-      </div>
-      <button class="icon-button" data-close-modal="bootstrap-modal">×</button>
-    </div>
-    <form id="bootstrap-form">
-      <label class="field-label">Administrator email</label>
-      <input class="account-input" type="email" id="bootstrap-email" value="scantyads@gmail.com" required>
-      <label class="field-label">Administrator password</label>
-      <input class="account-input" type="password" id="bootstrap-password" minlength="12" required placeholder="At least 12 characters">
-      <label class="field-label">One-time setup secret</label>
-      <input class="account-input" type="password" id="bootstrap-secret" required placeholder="Your ADMIN_BOOTSTRAP_SECRET">
-      <button class="modal-primary" type="submit">Create administrator account</button>
-    </form>
-    <p class="modal-note">This setup can only succeed once, while no administrator account exists.</p>
-  </section>
-</div>
-
-  <div class="modal-backdrop" id="settings-modal" hidden>
-    <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-      <div class="modal-head"><div><span class="modal-kicker">PREFERENCES</span><h2 id="settings-title">Your workspace</h2></div><button class="icon-button" id="close-settings" aria-label="Close settings">×</button></div>
-      <div class="setting-row"><div><strong>Appearance</strong><small>Choose how SCANTY AI looks on this device.</small></div><button id="modal-theme-toggle" class="setting-action">Toggle theme</button></div>
-      <div class="setting-row"><div><strong>Conversation history</strong><small>Saved locally in this browser, not synced between devices.</small></div><button id="modal-clear-history" class="setting-action danger">Clear history</button></div>
-      <p class="modal-note">Account sign-in, cloud-synced history and premium billing are not enabled yet.</p>
     </section>
+
   </div>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="/app.js"></script>
+
+  <!-- ADMIN PAYMENT DASHBOARD -->
+
+  <div
+    class="modal-backdrop"
+    id="admin-modal"
+    hidden
+  >
+
+    <section
+      class="settings-modal admin-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="admin-title"
+    >
+
+      <div class="modal-head">
+
+        <div>
+
+          <span class="modal-kicker">
+            ADMINISTRATION
+          </span>
+
+          <h2 id="admin-title">
+            Payment approvals
+          </h2>
+
+        </div>
+
+        <button
+          class="icon-button"
+          type="button"
+          data-close-modal="admin-modal"
+          aria-label="Close admin dashboard"
+        >
+          ×
+        </button>
+
+      </div>
+
+      <button
+        class="setting-action"
+        id="refresh-payments"
+        type="button"
+      >
+        Refresh requests
+      </button>
+
+      <div
+        id="admin-payment-list"
+        class="admin-payment-list"
+        aria-live="polite"
+      >
+        <p class="modal-note">
+          Payment requests will appear here.
+        </p>
+      </div>
+
+    </section>
+
+  </div>
+
+  <!-- SETTINGS MODAL -->
+
+  <div
+    class="modal-backdrop"
+    id="settings-modal"
+    hidden
+  >
+
+    <section
+      class="settings-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settings-title"
+    >
+
+      <div class="modal-head">
+
+        <div>
+
+          <span class="modal-kicker">
+            PREFERENCES
+          </span>
+
+          <h2 id="settings-title">
+            Your workspace
+          </h2>
+
+        </div>
+
+        <button
+          class="icon-button"
+          id="close-settings"
+          type="button"
+          aria-label="Close settings"
+        >
+          ×
+        </button>
+
+      </div>
+
+      <div class="setting-row">
+
+        <div>
+          <strong>Appearance</strong>
+
+          <small>
+            Choose how SCANTY AI looks on this device.
+          </small>
+        </div>
+
+        <button
+          id="modal-theme-toggle"
+          class="setting-action"
+          type="button"
+        >
+          Toggle theme
+        </button>
+
+      </div>
+
+      <div class="setting-row">
+
+        <div>
+          <strong>Conversation history</strong>
+
+          <small>
+            Saved locally in this browser, not synced between devices.
+          </small>
+        </div>
+
+        <button
+          id="modal-clear-history"
+          class="setting-action danger"
+          type="button"
+        >
+          Clear history
+        </button>
+
+      </div>
+
+      <p class="modal-note">
+        Your account and Premium payment features are available when the server is configured. Conversation history is currently stored on this device.
+      </p>
+
+    </section>
+
+  </div>
+
+  <!-- TOAST NOTIFICATIONS -->
+
+  <div
+    class="toast"
+    id="toast"
+    role="status"
+    aria-live="polite"
+  ></div>
+
+  <!-- APPLICATION JAVASCRIPT -->
+
+  <script src="/app.js" defer></script>
+
 </body>
 </html>
