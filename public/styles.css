@@ -416,3 +416,62 @@ body.dark .admin-payment-card{border-color:#46514e}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+/* SCANTY AI — EXTRA BOLD CHAT TEXT */
+.message-text,
+.message-text p,
+.message-text span,
+.message-text li {
+  font-family: "DM Sans", sans-serif !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  line-height: 1.85 !important;
+  letter-spacing: 0.1px !important;
+  color: #202a34 !important;
+}
+
+.message-role {
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.4px !important;
+}
+
+.user .message-text {
+  font-weight: 900 !important;
+  color: #174d39 !important;
+}
+
+.assistant .message-text {
+  font-weight: 800 !important;
+  color: #202a34 !important;
+}
+
+.message-text strong,
+.message-text b {
+  font-weight: 900 !important;
+}
+
+body.dark .message-text,
+body.dark .message-text p,
+body.dark .message-text span,
+body.dark .message-text li,
+body.dark .assistant .message-text {
+  color: #ffffff !important;
+  font-weight: 800 !important;
+}
+
+body.dark .user .message-text {
+  color: #e5fff1 !important;
+  font-weight: 900 !important;
+}
+
+@media(max-width:600px) {
+  .message-text,
+  .message-text p,
+  .message-text li {
+    font-size: 15px !important;
+    line-height: 1.8 !important;
+    font-weight: 800 !important;
+  }
+}
+
