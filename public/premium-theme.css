@@ -1687,3 +1687,25 @@ body.dark .modal-backdrop {
     font-size: 9px;
   }
 }
+
+.message-text .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: .2rem 0;
+}
+
+.message-text .katex {
+  font-size: 1.02em;
+}
+
+.answer-incomplete {
+  margin: 8px 0 0;
+  color: #8a6330;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+body.dark .answer-incomplete {
+  color: #e5c78f;
+}

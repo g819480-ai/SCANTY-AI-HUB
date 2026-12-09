@@ -3,6 +3,7 @@
 const $ = selector => document.querySelector(selector);
 
 const HISTORY_KEY = "scanty-ai-chat-history-v1";
+const HISTORY_CONTEXT_CHARS = 6000;
 const form = $("#chat-form");
 const input = $("#message-input");
 const messagesEl = $("#messages");
@@ -127,7 +128,7 @@ function openChat(id) {
   messagesEl.replaceChildren();
 
   (chat.messages || []).forEach(message => {
-    addMessage(message.role, message.content, message.image || "", false);
+    addMessage(message.role, message.content, message.image || "", false, message);
   });
 
   renderHistory();
@@ -338,7 +339,7 @@ function renderMarkdown(container, content) {
   closeList();
 }
 
-function addMessage(role, content, image = "", actions = true) {
+function addMessage(role, content, image = "", actions = true, metadata = {}) {
   welcome.hidden = true;
   studySuggestions.hidden = true;
 
@@ -359,6 +360,22 @@ function addMessage(role, content, image = "", actions = true) {
   const text = document.createElement("div");
   text.className = "message-text";
   renderMarkdown(text, content);
+  if (typeof window.renderMathInElement === "function") {
+    try {
+      window.renderMathInElement(text, {
+        delimiters: [
+          { left: "$$", right: "$$", display: true },
+          { left: "\\[", right: "\\]", display: true },
+          { left: "\\(", right: "\\)", display: false },
+          { left: "$", right: "$", display: false }
+        ],
+        throwOnError: false,
+        trust: false
+      });
+    } catch {
+      // A blocked CDN or malformed expression must not hide the plain-text answer.
+    }
+  }
   body.append(label);
 
   if (image) {
@@ -370,6 +387,13 @@ function addMessage(role, content, image = "", actions = true) {
   }
 
   body.append(text);
+
+  if (role === "assistant" && metadata.incomplete) {
+    const note = document.createElement("p");
+    note.className = "answer-incomplete";
+    note.textContent = "This answer may have stopped early. Ask SCANTY AI to continue before relying on a missing final step.";
+    body.append(note);
+  }
 
   if (role === "assistant" && actions) {
     const bar = document.createElement("div");
@@ -477,30 +501,32 @@ function getStudySettings() {
   };
 }
 
-/* Give the AI clear guidance for the selected learning mode. */
-function getStudyInstructions(settings) {
-  const mode = settings.examMode;
+function getConversationHistory(messages, currentHasImage) {
+  const selected = [];
+  let remaining = HISTORY_CONTEXT_CHARS;
+  let previousImageIncluded = false;
 
-  if (mode === "WASSCE exam preparation") {
-    return "Teach and practise at WASSCE/SHS level. Explain syllabus concepts, show worked examples, and include exam-style practice where useful.";
+  for (const message of [...messages].reverse()) {
+    if (remaining <= 0) break;
+    if (message.role !== "user" && message.role !== "assistant") continue;
+    const content = String(message.content || "").trim();
+    if (!content) continue;
+    if (message.role === "assistant" && /^(the ai service|the free ai service|the selected free ai model|openrouter blocked|the ai returned no readable answer|could not reach (?:the ai|the free ai) service|scanty ai could not answer|something went wrong)/i.test(content)) continue;
+
+    const clipped = content.length > remaining ? content.slice(-remaining) : content;
+    const item = { role: message.role, content: clipped };
+    if (!currentHasImage && !previousImageIncluded && message.role === "user" && message.image) {
+      item.image = message.image;
+      previousImageIncluded = true;
+    }
+    selected.unshift(item);
+    remaining -= clipped.length;
   }
 
-  if (mode === "BECE exam preparation") {
-    return "Teach and practise at BECE/JHS level. Use age-appropriate explanations, simple steps, and BECE-style practice where useful.";
-  }
-
-  if (mode === "Past-question practice") {
-    return "Provide original past-question-style practice, answers and explanations. Never claim generated questions are official past questions. If the student supplies an actual past question, solve that question.";
-  }
-
-  if (mode === "Mock examination") {
-    return "Act as an exam setter. Create an original mock test with clear instructions and marks. Let the student attempt it before revealing answers unless they ask for solutions.";
-  }
-
-  return "Help with homework. Explain the method step by step, show the working, and help the learner understand rather than only giving the final answer.";
+  return selected;
 }
 
-async function sendMessage(textOverride) {
+async function sendMessage(textOverride, retry = false) {
   if (busy) return;
 
   const text = (textOverride ?? input.value).trim();
@@ -508,18 +534,25 @@ async function sendMessage(textOverride) {
     toast("Write a message or attach a homework photo first.");
     return;
   }
+  if (text.length > 12000) {
+    toast("Keep your question under 12,000 characters.");
+    return;
+  }
 
-  const imageForMessage = attachment;
+  let imageForMessage = attachment;
   const chat = ensureChat(text || "Homework photo");
   const userMessage = text || "Please solve the attached homework photo.";
 
-  chat.messages.push({
-    role: "user",
-    content: userMessage,
-    image: imageForMessage
-  });
+  const lastMessage = chat.messages.at(-1);
+  if (retry && lastMessage?.role === "user" && lastMessage.content === userMessage) {
+    imageForMessage = lastMessage.image || imageForMessage;
+    chat.messages.pop();
+  } else {
+    retry = false;
+  }
 
-  addMessage("user", userMessage, imageForMessage);
+  chat.messages.push({ role: "user", content: userMessage, image: imageForMessage });
+  if (!retry) addMessage("user", userMessage, imageForMessage);
   input.value = "";
   resizeInput();
   clearAttachment();
@@ -530,29 +563,19 @@ async function sendMessage(textOverride) {
   addTyping();
 
   const settings = getStudySettings();
-  const instructions = getStudyInstructions(settings);
-
-  const prior = chat.messages.slice(-9, -1)
-    .map(message =>
-      `${message.role === "user" ? "Student" : "Tutor"}: ${message.content}`
-    ).join("\n\n");
-
-  const contextualQuestion = [
-    `Study settings: Subject: ${settings.subject}. Education level: ${settings.educationLevel}. Mode: ${settings.examMode}.`,
-    instructions,
-    prior ? `Conversation so far:\n${prior}` : "",
-    `Current message:\n${userMessage}`
-  ].filter(Boolean).join("\n\n");
+  const history = getConversationHistory(chat.messages.slice(0, -1), Boolean(imageForMessage));
 
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        message: contextualQuestion,
-        question: contextualQuestion,
+        message: userMessage,
+        question: userMessage,
         subject: settings.subject,
-        level: `${settings.educationLevel} | ${settings.examMode}`,
+        level: settings.educationLevel,
+        mode: settings.examMode,
+        history,
         imageDataUrl: imageForMessage
       })
     });
@@ -563,21 +586,36 @@ async function sendMessage(textOverride) {
       throw new Error(data.error || "SCANTY AI could not answer. Please try again.");
     }
 
-    if (!data.reply) {
+    if (typeof data.reply !== "string" || !data.reply.trim()) {
       throw new Error("The AI returned an empty response. Please try again.");
     }
 
     $("#typing-indicator")?.remove();
 
-    chat.messages.push({ role: "assistant", content: data.reply });
-    addMessage("assistant", data.reply);
+    const assistantMessage = {
+      role: "assistant",
+      content: data.reply.trim(),
+      model: typeof data.model === "string" ? data.model : "",
+      incomplete: Boolean(data.incomplete)
+    };
+    chat.messages.push(assistantMessage);
+    addMessage("assistant", assistantMessage.content, "", true, assistantMessage);
     saveChats();
   } catch (error) {
     $("#typing-indicator")?.remove();
     const message = error.message || "Something went wrong. Please try again.";
-    chat.messages.push({ role: "assistant", content: message });
-    addMessage("assistant", message);
-    saveChats();
+    const errorText = addMessage("assistant", message, "", false);
+    const actions = document.createElement("div");
+    actions.className = "message-actions";
+    const retryButton = document.createElement("button");
+    retryButton.type = "button";
+    retryButton.textContent = "Retry";
+    retryButton.addEventListener("click", () => {
+      errorText.closest(".message")?.remove();
+      void sendMessage(userMessage, true);
+    });
+    actions.append(retryButton);
+    errorText.parentElement.append(actions);
   } finally {
     busy = false;
     $("#send-button").disabled = false;
@@ -792,10 +830,12 @@ renderHistory();
 fetch("/api/health")
   .then(response => response.json())
   .then(data => {
-    if (!data.aiConfigured) {
+    if (!data.aiConfigured || data.modelConfigValid === false) {
       $(".status-pill").innerHTML =
         '<i style="background:#d99b42"></i> Setup needed';
-      toast("AI provider key is not configured on the server.");
+      toast(!data.aiConfigured
+        ? "AI provider key is not configured on the server."
+        : "Choose openrouter/free or an OpenRouter model ending in :free.");
     }
   })
   .catch(() => {

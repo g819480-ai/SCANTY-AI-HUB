@@ -1,74 +1,51 @@
 # SCANTY AI
 
-SCANTY AI is a mobile-first AI homework helper for learners at every level. Students can ask a question by typing or uploading a photo and receive a step-by-step explanation.
+SCANTY AI is a study assistant for typed questions and homework photos. Its tutor prompts support mathematics, science, BECE/JHS, and WASSCE/SHS study.
 
-## Included in this MVP
+## Runtime choices
 
-- Colorful, responsive homework-solving website
-- Subject and learner-level selection
-- Text questions and JPG / PNG / WEBP photo questions
-- OpenAI Responses API integration (API key stays server-side)
-- Step-by-step tutoring instructions
-- Recent-question history stored locally in the student's browser
-- Free and Premium plan presentation (Premium checkout is not enabled yet)
-- Express server runtime and Cloudflare Workers runtime
-- Health endpoint at `/api/health`
+`npm start` runs `server.js`, the Express runtime. It serves the dashboard and retains the MongoDB-backed account, Premium, payment, and administrator routes.
 
-## Run with Node.js
+`wrangler.jsonc` points to `src/index.js`, a Cloudflare Worker that serves the static assets and AI endpoints. The Worker does not implement the Express MongoDB, session, Premium, or payment APIs. Use the Express runtime when those features are required.
 
-1. Install Node.js 20 or newer.
-2. Copy `.env.example` to `.env`.
-3. Put your OpenAI API key in `.env` as `OPENAI_API_KEY`.
-4. Install and run:
+## OpenRouter model policy
+
+The AI calls OpenRouter's Chat Completions API. The default model is `google/gemma-4-31b-it:free`, a free model that supports text and image input. `OPENROUTER_MODEL` may be set to `openrouter/free` or another model ID ending in `:free`; paid model IDs are rejected. If the selected free model returns a provider 502 or 503, SCANTY AI makes one fallback request through OpenRouter's free-model router. No paid model is used as a fallback.
+
+The free-model router may choose a different model for each request. Successful responses include the actual model ID. Provider rate limits, unavailable free models, request IDs, and output truncation are surfaced for diagnosis. The response limit is 4,096 tokens; typed questions remain limited to 12,000 characters, with recent conversation context bounded separately.
+
+## Express setup
+
+Set these variables in the hosting environment:
+
+- `OPENROUTER_API_KEY` — OpenRouter key stored as a server-side secret.
+- `OPENROUTER_MODEL` — optional free model ID; defaults to `google/gemma-4-31b-it:free`.
+- `MONGODB_URI` — MongoDB connection string.
+- `SESSION_SECRET` — random value of at least 32 characters.
+- `ADMIN_PASSWORD` — initial administrator password.
+- `PORT` — optional hosting port.
+
+Install dependencies and start the server:
 
 ```bash
 npm install
-cp .env.example .env
-# Edit .env and add your API key
 npm start
 ```
 
-Open `http://localhost:3000`.
+## Cloudflare Worker setup
 
-Run syntax checks with:
-
-```bash
-npm run check
-```
-
-## Deploy to Cloudflare Workers
-
-The project includes `wrangler.jsonc`.
+Set the API key as a Worker secret and deploy with Wrangler:
 
 ```bash
-npm install
-npx wrangler secret put OPENAI_API_KEY
-# Paste the secret when prompted
+npx wrangler secret put OPENROUTER_API_KEY
 npx wrangler deploy
 ```
 
-The model is configured as `gpt-6.1-sol` in `wrangler.jsonc`. You can change `OPENAI_MODEL` in the Worker variables if needed.
+The free model is configured in `wrangler.jsonc`. Do not add a paid model ID or API key to source control.
 
-## Deploy to a Node host
+## Checks
 
-Set these environment variables in your hosting dashboard:
-
-- `OPENAI_API_KEY` — required; store it as a secret, never in frontend code or Git.
-- `OPENAI_MODEL` — optional; defaults to `gpt-6.1-sol`.
-- `PORT` — usually supplied by the host.
-
-Build command: `npm install`  
-Start command: `npm start`
-
-## Important scope notes
-
-This is the first working homework-solver release. It does not yet include account registration, cloud-synced student history, administrator tools, or payment processing. The Premium page is a preview only; do not advertise paid subscriptions until a payment provider, verified payment webhooks, database, and subscription entitlements have been implemented.
-
-The current question history is saved in the student's browser only. Clearing browser data will remove that local history.
-
-## Security
-
-- Never commit `.env` or paste the API key into client-side JavaScript.
-- Configure `OPENAI_API_KEY` as a hosting secret.
-- The server validates image types and limits uploads to 5 MB.
-- The browser does not receive the API key.
+```bash
+npm run check
+node --test tests/openrouter.test.js
+```

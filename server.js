@@ -9,6 +9,13 @@ import session from "express-session";
 import MongoStore from "connect-mongo";
 import { rateLimit } from "express-rate-limit";
 
+import {
+  DEFAULT_FREE_MODEL,
+  askOpenRouter,
+  buildTutorMessages,
+  resolveFreeModel
+} from "./src/openrouter.js";
+
 dotenv.config();
 
 const app = express();
@@ -16,7 +23,14 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 
 const PORT = Number(process.env.PORT || 3000);
 const DB_NAME = process.env.MONGODB_DB || "scanty_ai";
-const MODEL = process.env.OPENROUTER_MODEL || "openrouter/free";
+
+function modelConfiguration() {
+  try {
+    return { model: resolveFreeModel(process.env.OPENROUTER_MODEL), modelConfigValid: true };
+  } catch {
+    return { model: null, modelConfigValid: false };
+  }
+}
 
 const ADMIN_EMAIL = "scantyads@gmail.com";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
@@ -310,134 +324,29 @@ function validateImage(dataUrl) {
 // OPENROUTER AI
 // ==========================================
 
-function extractReply(data) {
-  const content = data?.choices?.[0]?.message?.content;
-
-  if (typeof content === "string") {
-    return content.trim();
-  }
-
-  if (Array.isArray(content)) {
-    return content
-      .filter(part => part?.type === "text")
-      .map(part => part.text || "")
-      .join("\n")
-      .trim();
-  }
-
-  return "";
-}
-
 async function solveWithOpenRouter({
   question,
   subject,
   level,
+  mode,
+  history,
   imageDataUrl
 }) {
-  const apiKey = process.env.OPENROUTER_API_KEY;
+  const messages = buildTutorMessages({
+    question,
+    subject,
+    level,
+    mode,
+    history,
+    imageDataUrl,
+    validateImage
+  });
 
-  if (!apiKey) {
-    const error = new Error(
-      "The AI service is not configured. Add OPENROUTER_API_KEY to your hosting environment."
-    );
-
-    error.status = 503;
-    throw error;
-  }
-
-  const prompt = [
-    `Subject: ${subject || "General"}.`,
-    `Learner level: ${level || "Explain for a beginner"}.`,
-
-    question
-      ? `Homework question:\n${question}`
-      : "Please carefully read and solve the homework shown in the attached image.",
-
-    "Teach the method, not only the final answer. Use numbered steps, define important terms, show calculations where relevant, and finish with a clearly labelled final answer. If the image or question is unclear, say exactly what needs clarification instead of guessing. Answer each part separately."
-  ].join("\n\n");
-
-  const content = [
-    {
-      type: "text",
-      text: prompt
-    }
-  ];
-
-  if (imageDataUrl) {
-    content.push({
-      type: "image_url",
-      image_url: {
-        url: imageDataUrl
-      }
-    });
-  }
-
-  const response = await fetch(
-    "https://openrouter.ai/api/v1/chat/completions",
-    {
-      method: "POST",
-
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer":
-          process.env.APP_URL || "https://scanty-ai.com",
-        "X-Title": "SCANTY AI"
-      },
-
-      body: JSON.stringify({
-        model: MODEL,
-
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are SCANTY AI, a patient and accurate homework tutor. Help students understand, not just copy answers. Be encouraging, precise, age-appropriate, and honest about uncertainty."
-          },
-
-          {
-            role: "user",
-            content
-          }
-        ],
-
-        max_tokens: 2200
-      })
-    }
-  );
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    console.error(
-      "OpenRouter error:",
-      response.status,
-      data?.error?.message || "Unknown provider error"
-    );
-
-    const error = new Error(
-      response.status === 429
-        ? "The AI service is busy or its usage limit has been reached."
-        : "The AI service could not complete the request. Please try again."
-    );
-
-    error.status = response.status === 429 ? 429 : 502;
-
-    throw error;
-  }
-
-  const reply = extractReply(data);
-
-  if (!reply) {
-    const error = new Error(
-      "The AI returned no readable answer."
-    );
-
-    error.status = 502;
-    throw error;
-  }
-
-  return reply;
+  return askOpenRouter({
+    apiKey: process.env.OPENROUTER_API_KEY,
+    configuredModel: process.env.OPENROUTER_MODEL || DEFAULT_FREE_MODEL,
+    messages
+  });
 }
 
 // ==========================================
@@ -509,6 +418,7 @@ app.use("/api", (req, res, next) => {
 // ==========================================
 
 app.get("/api/health", (_req, res) => {
+  const modelConfig = modelConfiguration();
   res.json({
     ok: true,
     name: "SCANTY AI",
@@ -524,7 +434,7 @@ app.get("/api/health", (_req, res) => {
     databaseConnected: mongoReady,
 
     provider: "OpenRouter",
-    model: MODEL
+    ...modelConfig
   });
 });
 
@@ -1178,7 +1088,7 @@ app.post(
         );
       }
 
-      const reply = await solveWithOpenRouter({
+      const result = await solveWithOpenRouter({
         question,
 
         subject: String(
@@ -1189,14 +1099,27 @@ app.post(
           req.body?.level || "Explain for a beginner"
         ).slice(0, 80),
 
+        mode: String(
+          req.body?.mode || "Homework help"
+        ).slice(0, 80),
+
+        history: req.body?.history,
+
         imageDataUrl
       });
 
-      res.json({ reply });
+      res.json({
+        reply: result.reply,
+        model: result.model,
+        fallback: result.fallback,
+        incomplete: result.incomplete,
+        finishReason: result.finishReason,
+        requestId: result.requestId
+      });
     } catch (error) {
       jsonError(
         res,
-        error.status || 400,
+        error.status || 502,
         error.message || "Unable to solve the question."
       );
     }
