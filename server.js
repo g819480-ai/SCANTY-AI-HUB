@@ -336,7 +336,6 @@ app.use("/api", (req, res, next) => {
 
   next();
 });
-
 app.use("/api", requireDatabase, loadUser);
 
 // Health check
