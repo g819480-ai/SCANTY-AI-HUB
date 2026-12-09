@@ -2,3 +2,304 @@
 body.dark{background:#343541;color:#ececf1}body.dark .main-panel,body.dark .topbar,body.dark .composer,body.dark .suggestion-card,body.dark .settings-modal{background:#343541}body.dark .topbar{border-color:#4a4b55}body.dark .sidebar{background:#202123;border-color:#42434c}body.dark .brand,body.dark .model-picker,body.dark .welcome h1,body.dark .message-text,body.dark .suggestion-card strong,body.dark .settings-modal,body.dark .setting-row strong{color:#ececf1}body.dark .new-chat,body.dark .search-box,body.dark .user .message-text,body.dark .composer select,body.dark .model-mode,body.dark .suggestion-card,body.dark .setting-action{background:#40414c;border-color:#555660;color:#ececf1}body.dark .nav-item{color:#b8b8c2}body.dark .nav-item.active,body.dark .nav-item:hover,body.dark .history-entry button:first-child:hover,body.dark .history-entry button.selected,body.dark .profile-button:hover{background:#40414c;color:#fff}body.dark .composer textarea{color:#fff}body.dark .composer{border-color:#555660}body.dark .message-role,body.dark .welcome-subtitle,body.dark .suggestion-card small,body.dark .composer-disclaimer{color:#aaaab5}body.dark .sidebar-bottom,body.dark .setting-row{border-color:#4a4b55}body.dark .modal-note{background:#40414c;color:#bbb}body.dark .icon-button{color:#ccc}body.dark .upgrade-button{background:#24483e;border-color:#326c5b;color:#8de0c2}
 @media(max-width:760px){.sidebar{position:fixed;z-index:15;left:0;top:0;bottom:0;transform:translateX(-105%);transition:transform .22s;box-shadow:12px 0 35px #0001}.sidebar.open{transform:translateX(0)}.mobile-only{display:inline-grid;place-items:center}.mobile-brand{display:inline;font:800 13px Manrope}.topbar{padding:0 13px}.topbar-left{gap:7px}.topbar-actions{gap:5px}.status-pill{display:none}.upgrade-button{padding:7px 9px;font-size:10px}.workspace{padding:35px 16px 18px}.welcome{transform:none;margin:auto}.welcome h1{font-size:31px}.welcome-subtitle{font-size:12px}.suggestion-grid{gap:8px;margin-top:25px}.suggestion-card{min-height:110px;padding:11px 28px 10px 11px}.suggestion-card small{font-size:8px}.composer-area{padding:8px 12px 13px}.tool-label{display:none}.composer-left{gap:2px}.composer select{max-width:105px}.mobile-backdrop.show{display:block;position:fixed;inset:0;background:#0005;z-index:14}.message-body{max-width:88%}.message-text{font-size:12px}.modal-backdrop{z-index:25}}
 @media(max-width:380px){.suggestion-grid{grid-template-columns:1fr}.suggestion-card{min-height:90px}.model-mode{display:none}.welcome h1{font-size:28px}}
+
+/* SCANTY AI ACCOUNT AND PREMIUM INTERFACE */
+
+.modal-backdrop[hidden],
+[hidden] {
+  display: none !important;
+}
+
+.account-button {
+  border: 1px solid #e3e5e8;
+  background: #fff;
+  color: #343541;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.account-button:hover {
+  border-color: #10a37f;
+}
+
+.premium-modal {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 4px;
+  background: #f2f3f4;
+  border-radius: 9px;
+  margin: 16px 0;
+}
+
+.auth-tab {
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  color: #777;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.auth-tab.active {
+  color: #087d60;
+  background: #fff;
+  box-shadow: 0 1px 4px #0000000d;
+}
+
+.field-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  margin: 14px 0 6px;
+  color: #555660;
+}
+
+.account-input {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #e2e3e7;
+  border-radius: 8px;
+  outline: none;
+  background: #fff;
+  color: #343541;
+  font-size: 12px;
+}
+
+.account-input:focus {
+  border-color: #10a37f;
+  box-shadow: 0 0 0 3px #10a37f12;
+}
+
+.modal-primary {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #10a37f;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modal-primary:hover {
+  background: #0b8e6d;
+}
+
+.modal-primary:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+
+.account-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0 20px;
+}
+
+.account-avatar {
+  width: 45px;
+  height: 45px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #10a37f;
+  color: #fff;
+  font-weight: 800;
+  font-size: 19px;
+}
+
+.account-summary strong,
+.account-summary small {
+  display: block;
+}
+
+.account-summary strong {
+  font-size: 13px;
+}
+
+.account-summary small {
+  margin-top: 4px;
+  color: #888;
+  font-size: 10px;
+}
+
+.account-plan {
+  display: inline-block;
+  margin-top: 7px;
+  color: #07845f;
+  background: #e9f8f1;
+  padding: 4px 7px;
+  border-radius: 5px;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.account-admin-button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+#logout-button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.premium-price {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 20px 0;
+}
+
+.premium-price strong {
+  font: 800 34px Manrope, sans-serif;
+  color: #0b9671;
+}
+
+.premium-price span {
+  color: #888;
+  font-size: 11px;
+}
+
+.payment-instructions {
+  border: 1px solid #e5eee9;
+  background: #f7fbf9;
+  border-radius: 10px;
+  padding: 13px;
+  margin-bottom: 15px;
+}
+
+.payment-instructions > p:first-child {
+  font-size: 12px;
+  margin: 0 0 12px;
+}
+
+.payment-instructions > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e8eee9;
+  font-size: 10px;
+}
+
+.payment-instructions > div:last-of-type {
+  border-bottom: 0;
+}
+
+.payment-instructions > div span {
+  color: #888;
+}
+
+.payment-instructions > div strong {
+  color: #30333a;
+}
+
+.payment-instructions .modal-note {
+  margin-top: 10px;
+}
+
+.admin-modal {
+  width: min(100%, 650px);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.admin-payment-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.admin-payment-card {
+  border: 1px solid #e8e8ec;
+  border-radius: 10px;
+  padding: 13px;
+  overflow-wrap: anywhere;
+}
+
+.admin-payment-card > strong {
+  font-size: 12px;
+}
+
+.admin-payment-card p {
+  color: #777984;
+  font-size: 10px;
+  line-height: 1.5;
+  margin: 7px 0;
+}
+
+.admin-payment-card small {
+  color: #999;
+  font-size: 9px;
+}
+
+.admin-payment-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.admin-payment-actions .modal-primary {
+  margin: 0;
+}
+
+.admin-payment-actions .setting-action {
+  flex: 1;
+}
+
+body.dark .account-button,
+body.dark .auth-tabs,
+body.dark .auth-tab.active,
+body.dark .account-input {
+  background: #40414c;
+  color: #ececf1;
+  border-color: #555660;
+}
+
+body.dark .field-label,
+body.dark .payment-instructions > div strong {
+  color: #ececf1;
+}
+
+body.dark .payment-instructions {
+  background: #292a32;
+  border-color: #555660;
+}
+
+body.dark .payment-instructions > div {
+  border-color: #555660;
+}
+
+body.dark .admin-payment-card {
+  border-color: #555660;
+}
+
+@media(max-width: 480px) {
+  .account-button {
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+
+  .premium-modal,
+  .admin-modal {
+    padding: 17px;
+  }
+
+  .payment-instructions > div {
+    flex-wrap: wrap;
+  }
+}
