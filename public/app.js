@@ -16,7 +16,7 @@ let activeChatId = null;
 let busy = false;
 let recognition = null;
 let currentAccount = null;
-let authMode = "login";
+let authMode = "register";
 
 function loadChats() {
   try {
@@ -34,10 +34,8 @@ function saveChats() {
 function toast(message) {
   const el = $("#toast");
   if (!el) return;
-
   el.textContent = message;
   el.classList.add("show");
-
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => el.classList.remove("show"), 2600);
 }
@@ -75,7 +73,6 @@ function renderHistory(filter = "") {
     p.textContent = filter
       ? "No matching conversations."
       : "Your conversations will appear here.";
-
     historyEl.append(p);
     return;
   }
@@ -98,11 +95,7 @@ function renderHistory(filter = "") {
 
     del.addEventListener("click", () => {
       chats = chats.filter(item => item.id !== chat.id);
-
-      if (activeChatId === chat.id) {
-        newChat();
-      }
-
+      if (activeChatId === chat.id) newChat();
       saveChats();
     });
 
@@ -120,12 +113,7 @@ function openChat(id) {
   messagesEl.replaceChildren();
 
   chat.messages.forEach(message => {
-    addMessage(
-      message.role,
-      message.content,
-      message.image || "",
-      false
-    );
+    addMessage(message.role, message.content, message.image || "", false);
   });
 
   renderHistory();
@@ -137,8 +125,7 @@ function addMessage(role, content, image = "", actions = true) {
   welcome.hidden = true;
 
   const article = document.createElement("article");
-  article.className =
-    `message ${role === "assistant" ? "assistant" : "user"}`;
+  article.className = `message ${role === "assistant" ? "assistant" : "user"}`;
 
   const avatar = document.createElement("div");
   avatar.className = "message-avatar";
@@ -188,15 +175,11 @@ function addMessage(role, content, image = "", actions = true) {
     body.append(bar);
   }
 
-  if (role === "user") {
-    article.append(body, avatar);
-  } else {
-    article.append(avatar, body);
-  }
+  if (role === "user") article.append(body, avatar);
+  else article.append(avatar, body);
 
   messagesEl.append(article);
   article.scrollIntoView({ behavior: "smooth", block: "nearest" });
-
   return text;
 }
 
@@ -212,7 +195,6 @@ function ensureChat(firstMessage) {
 
   chats.unshift(chat);
   activeChatId = chat.id;
-
   return chat;
 }
 
@@ -266,7 +248,6 @@ async function sendMessage(textOverride) {
 
   const imageForMessage = attachment;
   const chat = ensureChat(text || "Homework photo");
-
   const userMessage = text || "Please solve the attached homework photo.";
 
   chat.messages.push({
@@ -361,11 +342,7 @@ form.addEventListener("submit", event => {
 input.addEventListener("input", resizeInput);
 
 input.addEventListener("keydown", event => {
-  if (
-    event.key === "Enter" &&
-    !event.shiftKey &&
-    !event.isComposing
-  ) {
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
     event.preventDefault();
     form.requestSubmit();
   }
@@ -387,7 +364,6 @@ $("#search-chats").addEventListener("input", event => {
 
 $("#clear-history").addEventListener("click", () => {
   if (!chats.length) return;
-
   chats = [];
   activeChatId = null;
   saveChats();
@@ -442,9 +418,7 @@ $("#close-settings").addEventListener("click", () => {
 });
 
 $("#settings-modal").addEventListener("click", event => {
-  if (event.target.id === "settings-modal") {
-    event.target.hidden = true;
-  }
+  if (event.target.id === "settings-modal") event.target.hidden = true;
 });
 
 $("#modal-clear-history").addEventListener("click", () => {
@@ -507,7 +481,6 @@ $("#voice-button").addEventListener("click", () => {
     input.value = Array.from(event.results)
       .map(result => result[0].transcript)
       .join("");
-
     resizeInput();
   };
 
@@ -542,7 +515,6 @@ fetch("/api/health")
     if (!data.aiConfigured) {
       $(".status-pill").innerHTML =
         '<i style="background:#d99b42"></i> Setup needed';
-
       toast("AI provider key is not configured on the server.");
     }
   })
@@ -557,24 +529,16 @@ fetch("/api/health")
 
 function showModal(id) {
   document.querySelectorAll(".modal-backdrop").forEach(modal => {
-    if (modal.id !== "settings-modal") {
-      modal.hidden = true;
-    }
+    if (modal.id !== "settings-modal") modal.hidden = true;
   });
 
   const modal = document.getElementById(id);
-
-  if (modal) {
-    modal.hidden = false;
-  }
+  if (modal) modal.hidden = false;
 }
 
 function closeModal(id) {
   const modal = document.getElementById(id);
-
-  if (modal) {
-    modal.hidden = true;
-  }
+  if (modal) modal.hidden = true;
 }
 
 async function apiRequest(url, options = {}) {
@@ -598,12 +562,11 @@ async function apiRequest(url, options = {}) {
 
 function updateAccountButton() {
   const button = $("#account-button");
-
   if (!button) return;
 
   button.textContent = currentAccount
     ? (currentAccount.name || "My account").split(" ")[0]
-    : "Sign in";
+    : "Sign up";
 
   if (!currentAccount) return;
 
@@ -629,22 +592,18 @@ function updateAccountButton() {
 async function refreshAccount() {
   try {
     const data = await apiRequest("/api/auth/me");
-
     currentAccount = data.user;
     updateAccountButton();
-
     return currentAccount;
   } catch {
     currentAccount = null;
     updateAccountButton();
-
     return null;
   }
 }
 
 function setAuthMode(mode) {
   authMode = mode;
-
   const registering = mode === "register";
 
   $("#login-tab").classList.toggle("active", !registering);
@@ -671,18 +630,19 @@ function setAuthMode(mode) {
     : "Sign in to access your SCANTY AI account.";
 }
 
-// ONE-TAP ACCOUNT BUTTON
+// ONE-TAP SIGN UP
+// Registration form appears immediately when the visitor taps the button.
 
 $("#account-button").addEventListener("click", () => {
-  // Open immediately without waiting for the server.
   showModal("account-modal");
 
   $("#auth-panel").hidden = false;
   $("#account-panel").hidden = true;
 
-  setAuthMode("login");
+  // This is intentionally register, not login.
+  setAuthMode("register");
 
-  // Check for an existing login in the background.
+  // Existing signed-in users see their account instead.
   refreshAccount().then(user => {
     if (user) {
       $("#auth-panel").hidden = true;
@@ -735,7 +695,6 @@ $("#auth-form").addEventListener("submit", async event => {
 
     $("#auth-panel").hidden = true;
     $("#account-panel").hidden = false;
-
     $("#auth-form").reset();
 
     toast(
@@ -754,9 +713,7 @@ $("#auth-form").addEventListener("submit", async event => {
 
 $("#logout-button").addEventListener("click", async () => {
   try {
-    await apiRequest("/api/auth/logout", {
-      method: "POST"
-    });
+    await apiRequest("/api/auth/logout", { method: "POST" });
 
     currentAccount = null;
     updateAccountButton();
@@ -774,7 +731,6 @@ $("#logout-button").addEventListener("click", async () => {
 // PREMIUM PLAN
 
 async function openPremium() {
-  // Show Premium immediately.
   showModal("premium-modal");
   $("#payment-status").hidden = true;
 
@@ -801,8 +757,7 @@ async function openPremium() {
   try {
     const data = await apiRequest("/api/premium/info");
 
-    $(".premium-price strong").textContent =
-      `GH₵${data.price}`;
+    $(".premium-price strong").textContent = `GH₵${data.price}`;
 
     $(".payment-instructions").innerHTML = `
       <p><strong>Manual MoMo payment</strong></p>
@@ -851,7 +806,6 @@ $("#payment-form").addEventListener("submit", async event => {
       data.message || "Your payment request has been submitted.";
 
     $("#payment-form").reset();
-
     toast("Payment submitted for verification.");
   } catch (error) {
     toast(error.message);
@@ -865,7 +819,6 @@ $("#payment-form").addEventListener("submit", async event => {
 async function loadMyPayments() {
   try {
     const data = await apiRequest("/api/premium/my-payments");
-
     return data.payments || [];
   } catch (error) {
     toast(error.message);
@@ -903,12 +856,10 @@ async function loadAdminPayments() {
         `Sender: ${payment.senderName} (${payment.senderNumber})`;
 
       const reference = document.createElement("p");
-      reference.textContent =
-        `Reference: ${payment.reference}`;
+      reference.textContent = `Reference: ${payment.reference}`;
 
       const date = document.createElement("small");
-      date.textContent =
-        new Date(payment.createdAt).toLocaleString();
+      date.textContent = new Date(payment.createdAt).toLocaleString();
 
       card.append(title, details, sender, reference, date);
 
@@ -945,8 +896,6 @@ async function loadAdminPayments() {
   }
 }
 
-// APPROVE OR REJECT PAYMENTS
-
 async function reviewPayment(id, decision) {
   const confirmation = decision === "approve"
     ? "Have you verified that this MoMo payment was received?"
@@ -964,7 +913,6 @@ async function reviewPayment(id, decision) {
     );
 
     toast(data.message);
-
     await loadAdminPayments();
     await refreshAccount();
   } catch (error) {
@@ -972,12 +920,9 @@ async function reviewPayment(id, decision) {
   }
 }
 
-// OPEN ADMIN DASHBOARD
-
 $("#admin-dashboard-button").addEventListener("click", async () => {
   closeModal("account-modal");
   showModal("admin-modal");
-
   await loadAdminPayments();
 });
 
@@ -995,9 +940,7 @@ document.querySelectorAll(
   "#account-modal, #premium-modal, #admin-modal"
 ).forEach(modal => {
   modal.addEventListener("click", event => {
-    if (event.target === modal) {
-      modal.hidden = true;
-    }
+    if (event.target === modal) modal.hidden = true;
   });
 });
 
