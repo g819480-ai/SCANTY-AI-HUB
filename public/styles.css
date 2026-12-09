@@ -2000,3 +2000,49 @@ body.dark .message-text th {
     transition-duration: .01ms !important;
   }
 }
+
+/* STUDY AND EXAM PREPARATION SELECTORS */
+.composer-left {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.study-selectors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1 1 100%;
+  min-width: 0;
+  margin-top: 8px;
+}
+
+.study-selectors select {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+body.dark .study-selectors select {
+  border-color: #46514e;
+  background: #293233;
+  color: #ececf1;
+}
+
+@media (max-width: 420px) {
+  .study-selectors {
+    gap: 5px;
+  }
+
+  .study-selectors select {
+    padding: 9px 5px;
+    font-size: 10px;
+  }
+}
+
