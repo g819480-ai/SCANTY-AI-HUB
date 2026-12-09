@@ -3,83 +3,98 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#6b45f5">
-  <meta name="description" content="SCANTY AI helps students understand homework with clear, step-by-step explanations across every subject.">
-  <title>SCANTY AI — Your AI study companion</title>
+  <meta name="theme-color" content="#f7f7f8">
+  <meta name="description" content="SCANTY AI — your personal AI study companion.">
+  <title>SCANTY AI — AI study workspace</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
-  <header class="topbar">
-    <a class="brand" href="/" aria-label="SCANTY AI home"><span class="brand-mark">S<span>✦</span></span><span>SCANTY <b>AI</b></span></a>
-    <nav class="nav-links"><a href="#how-it-works">How it works</a><a href="#subjects">Subjects</a><a href="#plans">Plans</a></nav>
-    <a class="top-cta" href="#solver">Solve homework <span>↗</span></a>
-  </header>
-
-  <main>
-    <section class="hero">
-      <div class="hero-copy">
-        <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR PERSONAL AI STUDY COMPANION</div>
-        <h1>Homework feels<br><span class="gradient-text">lighter with AI.</span></h1>
-        <p class="hero-subtitle">Ask a question, snap a photo, and understand the answer. SCANTY AI turns tricky homework into clear, simple steps.</p>
-        <div class="hero-actions"><a class="button button-primary" href="#solver">Start solving <span>→</span></a><a class="button button-quiet" href="#how-it-works">See how it works</a></div>
-        <div class="hero-proof"><div class="proof-avatars"><i>S</i><i>A</i><i>✦</i></div><span>For curious learners at every level</span><span class="proof-star">✦</span></div>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="/" aria-label="SCANTY AI home"><span class="brand-mark">S<span>✦</span></span><span>SCANTY <b>AI</b></span></a>
+        <button class="icon-button mobile-only" id="close-sidebar" aria-label="Close sidebar">×</button>
       </div>
-      <div class="hero-art" aria-label="Illustration of a colourful study workspace">
-        <div class="art-orbit orbit-a"></div><div class="art-orbit orbit-b"></div>
-        <div class="art-card art-card-note"><span class="note-icon">✎</span><strong>Learn by doing</strong><small>One step at a time</small><div class="note-lines"><i></i><i></i><i></i></div></div>
-        <div class="art-card art-card-main"><div class="art-top"><span class="art-pill">✦ AI EXPLAINER</span><span class="art-check">✓</span></div><div class="math-scribble">x² + 5x + 6 = 0</div><div class="art-divider"></div><div class="art-step"><b>01</b><span>Find two numbers that add to 5 and multiply to 6.</span></div><div class="art-step"><b>02</b><span>Factor the expression into two brackets.</span></div><div class="art-answer">Answer <strong>x = −2 or x = −3</strong></div></div>
-        <div class="art-spark spark-one">✦</div><div class="art-spark spark-two">✳</div><div class="art-spark spark-three">✦</div>
-        <div class="art-card art-card-mini"><span>📷</span><div><strong>Snap a question</strong><small>We’ll read it for you</small></div></div>
+      <button class="new-chat" id="new-chat"><span>＋</span> New chat</button>
+      <label class="search-box"><span>⌕</span><input id="search-chats" type="search" placeholder="Search chats"></label>
+      <div class="sidebar-label">YOUR WORKSPACE</div>
+      <nav class="side-nav">
+        <button class="nav-item active" data-tool="chat"><span>✧</span> Chat</button>
+        <button class="nav-item" data-tool="study"><span>▤</span> Study mode</button>
+        <button class="nav-item" data-tool="quiz"><span>◈</span> Create a quiz</button>
+        <button class="nav-item" data-tool="flashcards"><span>▧</span> Flashcards</button>
+        <button class="nav-item" data-tool="writing"><span>✎</span> Writing help</button>
+      </nav>
+      <div class="history-heading"><span>RECENT CHATS</span><button id="clear-history" title="Clear recent chats">Clear</button></div>
+      <div class="chat-history" id="chat-history"><p class="history-empty">Your conversations will appear here.</p></div>
+      <div class="sidebar-bottom">
+        <div class="plan-mini"><div class="plan-mini-icon">✦</div><div><strong>SCANTY AI Free</strong><small>Learning starts here</small></div><span class="plan-dot"></span></div>
+        <button class="profile-button" id="profile-button"><span class="avatar">S</span><span><strong>My workspace</strong><small>Settings & preferences</small></span><span class="more">···</span></button>
       </div>
-    </section>
+    </aside>
 
-    <section class="trust-strip"><span>MADE FOR EVERY SUBJECT</span><i></i><span>PHOTO + TEXT QUESTIONS</span><i></i><span>STEP-BY-STEP LEARNING</span><i></i><span>STUDY AT YOUR PACE</span></section>
-
-    <section id="solver" class="solver-section">
-      <div class="section-heading"><div><div class="eyebrow eyebrow-purple">✦ THE HOMEWORK SOLVER</div><h2>What are you working on?</h2><p>Type your question or upload a clear photo of the exercise.</p></div><div class="secure-note"><span>✧</span> Your AI key stays secure on the server</div></div>
-      <div class="solver-layout">
-        <div class="solver-card">
-          <div class="solver-card-head"><div class="solver-icon">✦</div><div><strong>Ask SCANTY AI</strong><small>Clear explanations, not just final answers</small></div><span class="live-status"><i></i> READY</span></div>
-          <form id="solve-form">
-            <div class="field-row">
-              <label class="field"><span>SUBJECT</span><select id="subject"><option>Mathematics</option><option>English</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>Integrated Science</option><option>Social Studies</option><option>Geography</option><option>History</option><option>Economics</option><option>ICT / Computing</option><option>Business Studies</option><option>Other</option></select></label>
-              <label class="field"><span>LEVEL</span><select id="level"><option>Explain for a beginner</option><option>Primary school</option><option>Junior high school</option><option>Senior high school</option><option>University</option><option>Professional / advanced</option></select></label>
-            </div>
-            <label class="field question-field"><span>YOUR QUESTION</span><textarea id="question" rows="5" maxlength="12000" placeholder="Type or paste your homework question here...&#10;&#10;Example: Solve 2x + 7 = 19 and explain each step." required></textarea><small class="field-hint"><span id="char-count">0</span>/12,000 characters</small></label>
-            <div class="upload-zone" id="upload-zone">
-              <input id="image-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-              <div class="upload-symbol">↥</div><div class="upload-copy"><strong>Drop a homework photo here</strong><span>or <button type="button" id="browse-image" class="text-button">browse files</button> · PNG, JPG or WEBP · max 5 MB</span></div>
-              <div id="image-preview-wrap" class="image-preview-wrap" hidden><img id="image-preview" alt="Homework upload preview"><button type="button" id="remove-image" aria-label="Remove image">×</button></div>
-            </div>
-            <div class="form-bottom"><span class="privacy-note">✧ Don’t upload private or sensitive information.</span><button class="button button-primary solve-button" id="solve-button" type="submit">Solve my homework <span>✦</span></button></div>
-          </form>
-          <div class="quick-prompts"><span>TRY:</span><button type="button" data-example="Explain photosynthesis in simple steps.">Explain a concept</button><button type="button" data-example="Solve this equation step by step: 3x - 8 = 16">Solve an equation</button><button type="button" data-example="Help me understand Newton's three laws of motion with examples.">Understand a topic</button></div>
+    <main class="main-panel">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button mobile-only" id="open-sidebar" aria-label="Open sidebar">☰</button>
+          <span class="mobile-brand">SCANTY <b>AI</b></span>
+          <div class="model-picker"><span class="model-spark">✦</span><strong>SCANTY AI</strong><span class="model-mode">Auto</span><span class="chevron">⌄</span></div>
         </div>
-        <aside class="side-panel">
-          <div class="side-card history-card"><div class="side-card-title"><div><span class="side-icon history-icon">◷</span><strong>Recent questions</strong></div><button type="button" id="clear-history" class="clear-button">Clear</button></div><div id="history-list" class="history-list"><div class="empty-history"><span>✎</span><p>Your solved questions will appear here.</p></div></div></div>
-          <div class="side-card tip-card"><div class="tip-icon">✦</div><div><strong>Study tip</strong><p>Ask SCANTY AI to explain a step you don’t understand. Learning the method helps you solve the next question yourself.</p></div></div>
-        </aside>
-      </div>
-      <section id="answer-section" class="answer-card" hidden><div class="answer-head"><div><span class="answer-kicker">✦ YOUR EXPLANATION</span><h3 id="answer-title">Here’s how to solve it</h3></div><button id="copy-answer" type="button" class="copy-button">Copy answer</button></div><div id="answer-content" class="answer-content"></div><div class="answer-foot"><span>SCANTY AI can make mistakes. Check important work with your teacher or textbook.</span><button type="button" id="ask-followup" class="followup-button">Ask a follow-up ↗</button></div></section>
+        <div class="topbar-actions">
+          <span class="status-pill"><i></i> AI ready</span>
+          <button class="icon-button" id="theme-toggle" title="Toggle theme" aria-label="Toggle theme">☼</button>
+          <button class="upgrade-button" id="upgrade-button">Upgrade <span>✦</span></button>
+        </div>
+      </header>
+
+      <section class="workspace" id="workspace">
+        <div class="welcome" id="welcome">
+          <div class="welcome-mark">S<span>✦</span></div>
+          <p class="welcome-eyebrow">YOUR AI STUDY COMPANION</p>
+          <h1>What are we <span>learning</span> today?</h1>
+          <p class="welcome-subtitle">Ask anything, explore an idea, or work through your homework one step at a time.</p>
+          <div class="suggestion-grid">
+            <button class="suggestion-card" data-prompt="Explain photosynthesis in simple steps, with an example."><span class="suggestion-icon mint">✿</span><strong>Explain a concept</strong><small>Make a difficult topic easier to understand</small><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion-card" data-prompt="Help me solve a mathematics problem step by step."><span class="suggestion-icon lilac">∑</span><strong>Solve a problem</strong><small>Work through maths and science questions</small><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion-card" data-prompt="Help me create a short practice quiz about a topic I am studying."><span class="suggestion-icon peach">◈</span><strong>Practise for a test</strong><small>Generate questions to check what you know</small><span class="suggestion-arrow">↗</span></button>
+            <button class="suggestion-card" data-prompt="Help me improve this paragraph while keeping my own voice:"><span class="suggestion-icon blue">✎</span><strong>Improve my writing</strong><small>Plan, edit and strengthen your ideas</small><span class="suggestion-arrow">↗</span></button>
+          </div>
+        </div>
+        <div class="messages" id="messages" aria-live="polite"></div>
+      </section>
+
+      <section class="composer-area">
+        <form class="composer" id="chat-form">
+          <input id="file-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <div class="attachment-preview" id="attachment-preview" hidden><img id="attachment-image" alt="Attached homework"><button type="button" id="remove-attachment" aria-label="Remove attachment">×</button></div>
+          <textarea id="message-input" rows="1" maxlength="12000" placeholder="Message SCANTY AI..." aria-label="Message SCANTY AI"></textarea>
+          <div class="composer-tools">
+            <div class="composer-left">
+              <button type="button" class="tool-button" id="attach-button" title="Attach a photo"><span>＋</span> <span class="tool-label">Attach</span></button>
+              <select id="subject-select" aria-label="Choose subject"><option value="General">General</option><option>Mathematics</option><option>English</option><option>Physics</option><option>Chemistry</option><option>Biology</option><option>Integrated Science</option><option>Social Studies</option><option>ICT / Computing</option><option>Economics</option></select>
+              <button type="button" class="tool-button" id="voice-button" title="Voice input">♩ <span class="tool-label">Voice</span></button>
+            </div>
+            <button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button>
+          </div>
+        </form>
+        <div class="composer-disclaimer">SCANTY AI can make mistakes. Check important information with trusted sources.</div>
+      </section>
+      <div class="mobile-backdrop" id="mobile-backdrop"></div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="settings-modal" hidden>
+    <section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-head"><div><span class="modal-kicker">PREFERENCES</span><h2 id="settings-title">Your workspace</h2></div><button class="icon-button" id="close-settings" aria-label="Close settings">×</button></div>
+      <div class="setting-row"><div><strong>Appearance</strong><small>Choose how SCANTY AI looks on this device.</small></div><button id="modal-theme-toggle" class="setting-action">Toggle theme</button></div>
+      <div class="setting-row"><div><strong>Conversation history</strong><small>Saved locally in this browser, not synced between devices.</small></div><button id="modal-clear-history" class="setting-action danger">Clear history</button></div>
+      <p class="modal-note">Account sign-in, cloud-synced history and premium billing are not enabled yet.</p>
     </section>
-
-    <section id="how-it-works" class="how-section">
-      <div class="center-heading"><div class="eyebrow eyebrow-purple">SIMPLE AS 1, 2, 3</div><h2>From stuck to <span class="gradient-text">I get it.</span></h2><p>Get help in a few simple steps, whenever you need it.</p></div>
-      <div class="steps-grid"><article class="step-card step-one"><div class="step-number">01</div><div class="step-illustration">⌨️<span>?</span></div><h3>Ask your question</h3><p>Type your homework question or upload a photo of the page.</p></article><article class="step-card step-two"><div class="step-number">02</div><div class="step-illustration">✦<span>AI</span></div><h3>Get a clear explanation</h3><p>SCANTY AI breaks the problem into understandable steps.</p></article><article class="step-card step-three"><div class="step-number">03</div><div class="step-illustration">🎓<span>✓</span></div><h3>Understand and practise</h3><p>Ask follow-up questions and build confidence in the subject.</p></article></div>
-    </section>
-
-    <section id="subjects" class="subjects-section"><div class="center-heading"><div class="eyebrow eyebrow-purple">ONE STUDY PARTNER, MANY SUBJECTS</div><h2>Help across <span class="gradient-text">your whole timetable.</span></h2><p>From number problems to essays and science concepts.</p></div><div class="subject-grid"><div class="subject-chip"><span class="subj-math">∑</span><strong>Mathematics</strong></div><div class="subject-chip"><span class="subj-science">⚗</span><strong>Science</strong></div><div class="subject-chip"><span class="subj-english">Aa</span><strong>English</strong></div><div class="subject-chip"><span class="subj-physics">◉</span><strong>Physics</strong></div><div class="subject-chip"><span class="subj-bio">❋</span><strong>Biology</strong></div><div class="subject-chip"><span class="subj-history">⌛</span><strong>History</strong></div><div class="subject-chip"><span class="subj-economics">↗</span><strong>Economics</strong></div><div class="subject-chip"><span class="subj-ict">⌘</span><strong>ICT & Computing</strong></div></div></section>
-
-    <section id="plans" class="plans-section"><div class="center-heading"><div class="eyebrow eyebrow-purple">PLANS THAT GROW WITH YOU</div><h2>Start free. <span class="gradient-text">Go further.</span></h2><p>Explore SCANTY AI for free. Premium options are being prepared.</p></div><div class="plans-grid"><article class="plan-card"><div class="plan-label">A GOOD PLACE TO START</div><h3>Free</h3><p class="plan-desc">For everyday questions and learning support.</p><div class="plan-price">GHS 0 <small>/ always</small></div><ul><li>✓ AI homework explanations</li><li>✓ Text questions</li><li>✓ Photo question support</li><li>✓ Recent questions on this device</li></ul><a class="button button-outline" href="#solver">Start for free</a></article><article class="plan-card premium-plan"><div class="popular-label">PREMIUM · COMING SOON</div><div class="plan-label">FOR YOUR NEXT LEVEL</div><h3>Premium</h3><p class="plan-desc">More room for focused study and deeper learning.</p><div class="plan-price">Coming soon</div><ul><li>✦ Higher usage allowance</li><li>✦ Extended study sessions</li><li>✦ Expanded learning tools</li><li>✦ Premium learner workspace</li></ul><button class="button button-premium" type="button" id="premium-notify">Notify me when available</button></article></div><p class="plans-note">Premium checkout and account-based plans will be enabled after payment and database setup.</p></section>
-
-    <section class="closing-cta"><div><span class="closing-spark">✦</span><h2>Every question is a chance<br>to understand more.</h2><p>Bring your homework. Let’s work through it together.</p><a class="button button-light" href="#solver">Solve a question <span>→</span></a></div><div class="closing-orb">S<span>✦</span></div></section>
-  </main>
-  <footer><a class="brand footer-brand" href="/"><span class="brand-mark">S<span>✦</span></span><span>SCANTY <b>AI</b></span></a><span>Learn it. Understand it. Own it.</span><span>© <span id="year"></span> SCANTY AI</span></footer>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="/app.js"></script>
 </body>
 </html>
