@@ -1,5 +1,6 @@
 
 import { NavLink, Outlet } from 'react-router-dom';
+import '../styles/navigation.css';
 import {
   LayoutDashboard,
   Wrench,
