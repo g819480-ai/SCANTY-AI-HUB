@@ -1,0 +1,8 @@
+{
+  "name": "SCANTY HUB",
+  "short_name": "SCANTY HUB",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f6fa",
+  "theme_color": "#101827"
+}
