@@ -1,6 +1,5 @@
 
-import { NavLink, Outlet } from 'react-router-dom';
-import '../styles/navigation.css';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Wrench,
@@ -10,6 +9,8 @@ import {
   NotebookPen,
   GraduationCap
 } from 'lucide-react';
+
+import '../styles/navigation.css';
 
 const navigation = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard },
@@ -21,7 +22,7 @@ const navigation = [
   { name: 'Study', path: '/study', icon: GraduationCap }
 ];
 
-export default function AppLayout() {
+export default function AppLayout({ children }) {
   return (
     <div className="app-shell">
       <aside className="app-sidebar">
@@ -52,7 +53,7 @@ export default function AppLayout() {
 
       <main className="app-main">
         <div className="app-content">
-          <Outlet />
+          {children}
         </div>
       </main>
     </div>
