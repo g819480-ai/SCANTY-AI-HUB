@@ -1,0 +1,16 @@
+
+{
+  "name": "scanty-ai-hub",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "SCANTY HUB - Offline-first everyday tools",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
