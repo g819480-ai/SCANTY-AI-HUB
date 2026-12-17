@@ -1,5 +1,6 @@
 import './styles/app.css';
 import './styles/components.css';
+import './styles/global.css';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import AppLayout from './layouts/AppLayout.jsx';
 
